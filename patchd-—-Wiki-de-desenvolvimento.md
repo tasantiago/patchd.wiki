@@ -1,5 +1,3 @@
-# patchd — Wiki de desenvolvimento
-
 **Bem-vindo ao projeto patchd.** Este é o ponto de entrada para quem quer entender, testar, corrigir ou ampliar o sistema. A documentação é escrita em português do Brasil, com trilhas acessíveis a pessoas desenvolvedoras de níveis júnior e pleno.
 
 > **Estado desta Wiki:** documentação de integração preparada em 22/10/2026, a partir do README e dos documentos públicos do repositório. Para confirmar uma funcionalidade, consulte o código da branch do PR e seus testes. Uma funcionalidade descrita como requisito não deve ser presumida operacional.
