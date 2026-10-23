@@ -24,6 +24,7 @@
 - [Júnior: módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
 - [Júnior: módulo 5](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao)
 - [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
+- [Pleno: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)
 - [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 - [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
 - [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues)

@@ -45,6 +45,8 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
+**Trilha pleno iniciada:** [Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos).
+
 **Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
 
@@ -55,3 +57,8 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Trilha júnior — Módulo 3: entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
 - [Trilha júnior — Módulo 4: testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
 - [Trilha júnior — Módulo 5: primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao)
+
+### Trilha pleno
+
+- [Módulo 1 — Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)
+- [Visão completa da trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)

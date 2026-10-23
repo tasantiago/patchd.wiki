@@ -1,33 +1,40 @@
-# Trilha pleno — responsabilidade sobre um fluxo inteiro
+# Trilha pleno — do desenho técnico à entrega ponta a ponta
 
-**Objetivo:** assumir mudanças interligadas de forma planejada, com contrato claro, compatibilidade e testes realistas.
+**Objetivo:** preparar a pessoa desenvolvedora para assumir mudanças que atravessam agente, API, banco e comportamento operacional, com autonomia de análise e responsabilidade de revisão.
 
-## Etapa 1 — desenho antes do código
+> **Pré-requisito:** trilha júnior concluída ou demonstração das competências equivalentes.  
+> **Método:** entender → localizar evidências no commit → desenhar → testar isoladamente → submeter revisão → implementar em etapas quando autorizado.  
+> **Regra:** um requisito documentado não é evidência de funcionalidade já operacional. Confira código, testes e comportamento da revisão analisada.
 
-Mapeie um fluxo completo (por exemplo: check-in → scan → persistência → compliance → painel). Identifique contratos, tolerância a falhas, autorização, timeouts, concorrência e rastreabilidade no banco.
+## Sequência dos módulos
 
-## Etapa 2 — análise de impacto
+| Módulo | Tema | Entrega esperada |
+| --- | --- | --- |
+| 1 | [Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) | Mapa de fluxo, ficha de contrato, ADR e laboratório HTTP |
+| 2 | API REST, validação e autorização | Contrato testado com cenários de falha e de negação |
+| 3 | PostgreSQL, transações e migrations | Mudança de persistência com testes e análise de concorrência |
+| 4 | Protocolo agente-servidor e resiliência | Prova de comportamento offline, reenvio e compatibilidade |
+| 5 | Jobs, campanhas e máquina de estados | Fluxo idempotente, auditável e com permissões verificadas |
+| 6 | Integração multiplataforma e fontes de verdade | Adaptador testado com dados sintéticos e contrato estável |
+| 7 | Entrega ponta a ponta e revisão | PR de funcionalidade completa, evidências e estratégia de reversão |
 
-Antes de tocar servidor/agente, responda:
+Os módulos 2–7 são **planejamento pedagógico** e ainda não são páginas de aula finalizadas. Não crie links para páginas inexistentes.
 
-1. O que acontece quando o agente é mais antigo que o servidor?
-2. O que acontece sem rede, após reboot ou com relógio divergente?
-3. A transição de estado do banco é idempotente?
-4. Existe condição de corrida entre instâncias?
-5. Como testes demonstram falhas de autorização e payload adulterado?
-6. O que será registrado em log sem expor segredo?
-7. Como migrar/retroceder com segurança?
+## A responsabilidade de uma pessoa pleno
 
-## Etapa 3 — implementação
+1. Mapear o comportamento atual e mostrar evidências.
+2. Propor contratos e decisões arquiteturais com alternativas e riscos.
+3. Antecipar falhas de rede, versões, dados antigos, concorrência e segurança.
+4. Escrever testes de sucesso **e de negação**, inclusive para regressão.
+5. Validar em ambiente isolado e registrar exatamente o que foi executado.
+6. Apresentar um PR revisável, de escopo claro e com documentação sincronizada.
 
-Escreva um plano resumido no corpo da issue ou PR: cenário, estados, mudanças de contrato, testes e riscos. Implemente uma etapa por vez, mantendo backward compatibility quando necessário. Migrations e jobs merecem revisão cruzada por alguém do servidor e alguém do agente.
+## Como avançar
 
-## Etapa 4 — revisão e entrega
+Ao concluir cada módulo, o mantenedor revisa os entregáveis e indica se a pessoa pode começar o próximo. A formação não concede, por si só, acesso a sistemas, segredos, banco operacional ou máquinas gerenciadas.
 
-- Unitários: casos extremos e negativas.
-- Integração: banco e handlers em ambiente isolado.
-- Plataforma: validação em VM quando SO importa.
-- Segurança: ameaça nova, se houver.
-- Documentação: requisito e página específica atualizados.
+## Primeira aula
 
-**Primeiros temas de pleno:** testes de transições de campanha, concorrência de fila, integridade de estado, normalização/versão de fonte, comportamento offline e desenho de migração. Alguns exigirão um mantenedor para autorizar execução funcional.
+**[Abrir Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)**.
+
+Leia também [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir).
