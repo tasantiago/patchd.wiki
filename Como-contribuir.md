@@ -1,5 +1,7 @@
 # Como contribuir com o patchd
 
+> Para a oficina completa, consulte [Trilha júnior — Módulo 5: primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao).
+
 ## 1. Antes de escrever código
 
 Encontre ou abra uma issue, descrevendo problema, comportamento esperado, evidências reproduzíveis e limites. Evite enviar uma mudança grande sem discutir interface, segurança e impacto. Veja [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues) para ideias de tarefas que **precisam ser validadas**, não uma lista de bugs confirmados.

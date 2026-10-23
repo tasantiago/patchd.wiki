@@ -323,7 +323,7 @@ O módulo está concluído quando a pessoa sabe **criar, quebrar, reparar e expl
 
 ## 9. Próxima etapa
 
-No **Módulo 5 — Primeira contribuição**, transformaremos uma tarefa aprovada em branch, alteração mínima, testes, documentação e Pull Request. Até lá, consulte [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir) e [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues).
+No [**Módulo 5 — Primeira contribuição**](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao), transformaremos uma tarefa aprovada em branch, alteração mínima, testes, documentação e Pull Request. Até lá, consulte [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir) e [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues).
 
 ---
 

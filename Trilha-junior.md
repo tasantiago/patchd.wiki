@@ -28,6 +28,11 @@ Aprenda a usar `testing`, testes em tabela, `go vet`, `gofmt` e cobertura em um 
 
 ## Etapa 5 — primeira entrega
 
+**Aula guiada:** [Módulo 5 — Primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao).
+
+Escolha uma Issue real e de baixo risco, crie uma branch ou fork, produza uma alteração mínima, execute as validações aplicáveis e abra um Pull Request para revisão. Aprovação e merge cabem ao mantenedor.
+
+
 Boas candidatas:
 
 - Corrigir instrução inconsistente, com link para a fonte de verdade.
