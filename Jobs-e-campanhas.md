@@ -35,3 +35,7 @@ O requisito descreve anéis de `0` (piloto) a `9`, janelas semanais por fuso loc
 Criar teste unitário que demonstre a recusa de um tipo de job desconhecido ou uma máquina-alvo incorreta **sem invocar o SO**. Já mudanças nos mecanismos de assinatura, replay, execução real ou reinício são de alta criticidade e exigem mantenedor.
 
 Fonte: [RF-08 e RF-25](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+
+## Aprofundamento para desenvolvedores plenos
+
+Consulte [Trilha pleno — Módulo 5: Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados) para exercícios de rastreabilidade, concorrência, idempotência, evidência de efeito e progressão segura de campanhas. Os modelos avançados apresentados nessa aula são didáticos e dependem de validação na revisão do código.
