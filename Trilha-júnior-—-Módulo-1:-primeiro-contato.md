@@ -1,5 +1,3 @@
-# Trilha júnior · Módulo 1 — Primeiro contato com o patchd
-
 > **Público:** desenvolvedores júnior e novos colaboradores com noções de Git e programação.  
 > **Objetivo:** explicar a finalidade do sistema, reconhecer os componentes e localizar as fontes técnicas do projeto **antes de modificar código**.  
 > **Pré-requisito:** acesso de leitura ao [repositório público](https://github.com/tasantiago/patchd).  
