@@ -16,6 +16,8 @@ Siga [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Amb
 
 ## Etapa 3 — rastreamento
 
+**Faça a aula guiada:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go).
+
 Escolha uma função simples. Localize: entrada → validação → regra → resultado → teste. Não comece por jobs que instalam software, reiniciam equipamentos ou alteram BIOS.
 
 ## Etapa 4 — primeira entrega

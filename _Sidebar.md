@@ -18,6 +18,9 @@
 **Contribuir**
 - [Ambiente local](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento)
 - [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior)
+- [Júnior: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
+- [Júnior: módulo 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
+- [Júnior: módulo 3](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
 - [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
 - [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 - [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
@@ -28,6 +31,3 @@
 - [Diagnóstico](https://github.com/tasantiago/patchd/wiki/Diagnostico-e-depuracao)
 - [Decisões e roadmap](https://github.com/tasantiago/patchd/wiki/Decisoes-e-roadmap)
 - [Mantenedores](https://github.com/tasantiago/patchd/wiki/Guia-para-mantenedores)
-
-- [Júnior: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
-- [Júnior: módulo 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)

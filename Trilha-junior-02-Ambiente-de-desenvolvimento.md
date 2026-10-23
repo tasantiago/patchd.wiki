@@ -246,7 +246,7 @@ Erro resumido (se houver): <sem segredos>
 - [ ] Sei encerrar o ambiente com `docker compose down`.
 - [ ] Consigo comunicar uma falha com contexto suficiente para outra pessoa reproduzi-la.
 
-**Próximo módulo:** [Módulo 3 — Leitura e rastreamento do código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior) (será detalhado na próxima etapa da trilha).
+**Próximo módulo:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go).
 
 ---
 
