@@ -13,12 +13,12 @@
 | 1 | [Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) | Mapa de fluxo, ficha de contrato, ADR e laboratório HTTP |
 | 2 | [API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) | Contrato testado com cenários de falha e de negação |
 | 3 | [PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations) | Desenho de persistência, concorrência e plano de migration documentados |
-| 4 | Protocolo agente-servidor e resiliência | Prova de comportamento offline, reenvio e compatibilidade |
+| 4 | [Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia) | Desenho de reconexão, reenvio seguro, offline e compatibilidade |
 | 5 | Jobs, campanhas e máquina de estados | Fluxo idempotente, auditável e com permissões verificadas |
 | 6 | Integração multiplataforma e fontes de verdade | Adaptador testado com dados sintéticos e contrato estável |
 | 7 | Entrega ponta a ponta e revisão | PR de funcionalidade completa, evidências e estratégia de reversão |
 
-Os módulos 4–7 são **planejamento pedagógico** e ainda não são páginas de aula finalizadas. Não crie links para páginas inexistentes.
+Os módulos 5–7 são **planejamento pedagógico** e ainda não são páginas de aula finalizadas. Não crie links para páginas inexistentes.
 
 ## A responsabilidade de uma pessoa pleno
 
@@ -42,5 +42,6 @@ Ao concluir cada módulo, o mantenedor revisa os entregáveis e indica se a pess
 - **[Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)**
 - **[Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao)**
 - **[Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)**
+- **[Módulo 4 — Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)**
 
 Leia também [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir).
