@@ -46,3 +46,8 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
 **Próxima página:** [[Comece-aqui|Comece aqui em 30 minutos]].
+
+
+## Formação de colaboradores
+
+- [[Trilha-junior-01-Primeiro-contato|Trilha júnior — Módulo 1: primeiro contato]]

@@ -4,6 +4,8 @@
 
 ## Etapa 1 — contexto
 
+**Inicie pela aula guiada:** [[Trilha-junior-01-Primeiro-contato|Módulo 1 — Primeiro contato]].
+
 Leia [[Home|Home]], [[Visao-geral-do-projeto|Visão geral]], [[Arquitetura|Arquitetura]] e [[Glossario|Glossário]]. Explique para alguém: **o agente coleta e executa; o servidor decide**.
 
 ## Etapa 2 — ambiente

@@ -28,3 +28,5 @@
 - [[Diagnostico-e-depuracao|Diagnóstico]]
 - [[Decisoes-e-roadmap|Decisões e roadmap]]
 - [[Guia-para-mantenedores|Mantenedores]]
+
+- [[Trilha-junior-01-Primeiro-contato|Júnior: módulo 1]]
