@@ -256,7 +256,7 @@ Dúvidas e riscos: <itens concretos>
 
 ## 10. Próximo passo
 
-No [Módulo 4 — Testes e qualidade](https://github.com/tasantiago/patchd/wiki/Trilha-junior), usaremos esse mapa para compreender um teste existente e preparar uma mudança pequena, com cenário reproduzível. O Módulo 5 será a primeira contribuição por Pull Request.
+No [Módulo 4 — Testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo), usaremos esse mapa para compreender um teste existente e preparar uma mudança pequena, com cenário reproduzível. O Módulo 5 será a primeira contribuição por Pull Request.
 
 ---
 

@@ -53,3 +53,4 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Trilha júnior — Módulo 1: primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
 - [Trilha júnior — Módulo 2: ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
 - [Trilha júnior — Módulo 3: entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
+- [Trilha júnior — Módulo 4: testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)

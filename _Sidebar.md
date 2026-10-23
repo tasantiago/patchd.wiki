@@ -21,6 +21,7 @@
 - [Júnior: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
 - [Júnior: módulo 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
 - [Júnior: módulo 3](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
+- [Júnior: módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
 - [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
 - [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 - [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)

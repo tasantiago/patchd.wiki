@@ -20,7 +20,13 @@ Siga [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Amb
 
 Escolha uma função simples. Localize: entrada → validação → regra → resultado → teste. Não comece por jobs que instalam software, reiniciam equipamentos ou alteram BIOS.
 
-## Etapa 4 — primeira entrega
+## Etapa 4 — testes e qualidade de código
+
+**Faça a aula guiada:** [Módulo 4 — Testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo).
+
+Aprenda a usar `testing`, testes em tabela, `go vet`, `gofmt` e cobertura em um laboratório isolado. Depois escolha **uma função real e sem efeitos externos** para propor um novo caso de teste.
+
+## Etapa 5 — primeira entrega
 
 Boas candidatas:
 
