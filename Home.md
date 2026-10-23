@@ -1,1 +1,48 @@
-Welcome to the patchd wiki!
+# patchd — Wiki de desenvolvimento
+
+**Bem-vindo ao projeto patchd.** Este é o ponto de entrada para quem quer entender, testar, corrigir ou ampliar o sistema. A documentação é escrita em português do Brasil, com trilhas acessíveis a pessoas desenvolvedoras de níveis júnior e pleno.
+
+> **Estado desta Wiki:** documentação de integração preparada em 22/10/2026, a partir do README e dos documentos públicos do repositório. Para confirmar uma funcionalidade, consulte o código da branch do PR e seus testes. Uma funcionalidade descrita como requisito não deve ser presumida operacional.
+
+## Em uma frase
+
+O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches** para Windows, Linux e macOS, escrito em Go. O **agente coleta e executa; o servidor decide**.
+
+## Quero começar
+
+| Eu quero… | Comece por… |
+| --- | --- |
+| Conhecer o projeto | [[Visao-geral-do-projeto|Visão geral]] e [[Glossario|Glossário]] |
+| Rodar o ambiente | [[Ambiente-de-desenvolvimento|Ambiente de desenvolvimento]] |
+| Entender o desenho | [[Arquitetura|Arquitetura]] e [[Fluxos-principais|Fluxos principais]] |
+| Entender o código | [[Mapa-do-repositorio|Mapa do repositório]] |
+| Fazer minha primeira contribuição | [[Trilha-junior|Trilha júnior]], [[Primeiras-issues|Primeiras issues]] e [[Como-contribuir|Como contribuir]] |
+| Assumir uma mudança maior | [[Trilha-pleno|Trilha pleno]] e [[Testes-e-qualidade|Testes e qualidade]] |
+| Investigar problema | [[Diagnostico-e-depuracao|Diagnóstico e depuração]] |
+
+## Componentes que você vai encontrar
+
+- **patchd-agent:** coleta inventário, realiza buscas e executa apenas jobs reconhecidos, sob as limitações e permissões do sistema operacional.
+- **patchd-server:** recebe os dados, persiste informações, calcula o estado de conformidade e administra jobs, campanhas e painel web.
+- **PostgreSQL:** persistência do servidor.
+- **Fontes nativas do SO:** WUA/WSUS, gerenciadores de pacotes e mecanismos do macOS, conforme as fontes de verdade documentadas.
+
+## Princípios que todo PR deve respeitar
+
+1. O servidor determina a política; o agente não inventa decisões de negócio.
+2. Um job só é considerado concluído com evidência de efeito, não exclusivamente com `exit code` zero.
+3. Inventário e conformidade precisam de **fonte, data e contexto**: dado antigo não é dado saudável.
+4. Sem execução arbitrária de shell ou comando remoto como funcionalidade de jobs.
+5. Mudanças que afetem privilégio, instalação, reboot ou firmware exigem testes específicos e revisão de segurança.
+6. **Dados reais, credenciais, nomes internos, certificados privados e inventários de pessoas jamais entram em PRs públicos.**
+
+## Referências oficiais no repositório
+
+- [README](https://github.com/tasantiago/patchd/blob/main/README.md)
+- [Requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md)
+- [Fontes de verdade por SO](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md)
+- [Operação](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md)
+- [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
+- [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
+
+**Próxima página:** [[Comece-aqui|Comece aqui em 30 minutos]].

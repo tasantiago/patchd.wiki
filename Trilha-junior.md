@@ -1,0 +1,34 @@
+# Trilha júnior — das primeiras leituras ao primeiro PR
+
+**Objetivo:** desenvolver autonomia em tarefas delimitadas, preservando invariantes do sistema.
+
+## Etapa 1 — contexto
+
+Leia [[Home|Home]], [[Visao-geral-do-projeto|Visão geral]], [[Arquitetura|Arquitetura]] e [[Glossario|Glossário]]. Explique para alguém: **o agente coleta e executa; o servidor decide**.
+
+## Etapa 2 — ambiente
+
+Siga [[Ambiente-de-desenvolvimento|Ambiente de desenvolvimento]]. Confirme `go version`, compilação e, quando possível, testes. Se falhar, abra issue com diagnóstico objetivo: qual comando, erro, SO e o que já tentou.
+
+## Etapa 3 — rastreamento
+
+Escolha uma função simples. Localize: entrada → validação → regra → resultado → teste. Não comece por jobs que instalam software, reiniciam equipamentos ou alteram BIOS.
+
+## Etapa 4 — primeira entrega
+
+Boas candidatas:
+
+- Corrigir instrução inconsistente, com link para a fonte de verdade.
+- Adicionar teste para parser que já existe, com fixture sintética.
+- Cobrir caso de erro tratado de forma incorreta, sem modificar API pública.
+- Melhorar mensagem de erro sem vazar informação confidencial.
+
+## Como saber se concluiu
+
+- [ ] Consigo explicar o requisito que toquei.
+- [ ] Consigo rodar o teste que cobre a mudança.
+- [ ] Sei dizer o que **não foi testado**.
+- [ ] O PR descreve risco e evidência.
+- [ ] Recebi revisão e resolvi comentários sem perder escopo.
+
+**Evolução recomendada:** repetir o ciclo com um teste de integração ou refatoração local antes de assumir uma operação privilegiada.
