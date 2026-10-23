@@ -11,14 +11,14 @@
 | Módulo | Tema | Entrega esperada |
 | --- | --- | --- |
 | 1 | [Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) | Mapa de fluxo, ficha de contrato, ADR e laboratório HTTP |
-| 2 | API REST, validação e autorização | Contrato testado com cenários de falha e de negação |
-| 3 | PostgreSQL, transações e migrations | Mudança de persistência com testes e análise de concorrência |
+| 2 | [API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) | Contrato testado com cenários de falha e de negação |
+| 3 | [PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations) | Desenho de persistência, concorrência e plano de migration documentados |
 | 4 | Protocolo agente-servidor e resiliência | Prova de comportamento offline, reenvio e compatibilidade |
 | 5 | Jobs, campanhas e máquina de estados | Fluxo idempotente, auditável e com permissões verificadas |
 | 6 | Integração multiplataforma e fontes de verdade | Adaptador testado com dados sintéticos e contrato estável |
 | 7 | Entrega ponta a ponta e revisão | PR de funcionalidade completa, evidências e estratégia de reversão |
 
-Os módulos 2–7 são **planejamento pedagógico** e ainda não são páginas de aula finalizadas. Não crie links para páginas inexistentes.
+Os módulos 4–7 são **planejamento pedagógico** e ainda não são páginas de aula finalizadas. Não crie links para páginas inexistentes.
 
 ## A responsabilidade de uma pessoa pleno
 
@@ -29,12 +29,18 @@ Os módulos 2–7 são **planejamento pedagógico** e ainda não são páginas d
 5. Validar em ambiente isolado e registrar exatamente o que foi executado.
 6. Apresentar um PR revisável, de escopo claro e com documentação sincronizada.
 
+## Formato dos módulos atuais
+
+A partir do módulo 3, as atividades e exemplos são publicados **somente nas páginas da Wiki**, vinculados à análise do próprio `patchd`. Não é necessário instalar ou publicar pastas separadas de laboratórios. Os exemplos anteriores são opcionais e não fazem parte deste pacote.
+
 ## Como avançar
 
 Ao concluir cada módulo, o mantenedor revisa os entregáveis e indica se a pessoa pode começar o próximo. A formação não concede, por si só, acesso a sistemas, segredos, banco operacional ou máquinas gerenciadas.
 
-## Primeira aula
+## Aulas publicadas
 
-**[Abrir Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)**.
+- **[Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)**
+- **[Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao)**
+- **[Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)**
 
 Leia também [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir).

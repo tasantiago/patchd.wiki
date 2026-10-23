@@ -195,3 +195,6 @@ A conclusão é **formativa**: não implica aprovação automática de PR, cria�
 **Documentação oficial:** [Go — `httptest`](https://pkg.go.dev/net/http/httptest), [Go — testes](https://go.dev/doc/tutorial/add-a-test), [GitHub — links em Wiki](https://docs.github.com/en/communities/documenting-your-project-with-wikis/editing-wiki-content).
 
 **Próxima etapa:** [Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno) (a aula será incorporada quando estiver pronta).
+
+
+**Continuação:** [Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao).

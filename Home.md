@@ -45,7 +45,7 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
-**Trilha pleno iniciada:** [Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos).
+**Trilha pleno em andamento:** [Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) · [Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) · [Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations).
 
 **Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
@@ -61,4 +61,6 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 ### Trilha pleno
 
 - [Módulo 1 — Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)
+- [Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao)
+- [Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)
 - [Visão completa da trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
