@@ -46,4 +46,4 @@ A ordem documentada de classificação é: dado sem contato recente; dados ou ca
 
 ## Fluxo D — campanha com anéis
 
-O servidor identifica alvos por anel, libera o piloto, observa os resultados e avança somente quando as regras permitirem. Falha em um anel deve impedir progressão silenciosa. As janelas consideram horário local e o tipo do trabalho. Para detalhes, veja [[Jobs-e-campanhas|Jobs e campanhas]].
+O servidor identifica alvos por anel, libera o piloto, observa os resultados e avança somente quando as regras permitirem. Falha em um anel deve impedir progressão silenciosa. As janelas consideram horário local e o tipo do trabalho. Para detalhes, veja [Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas).

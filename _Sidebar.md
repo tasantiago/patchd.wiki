@@ -1,32 +1,32 @@
 **Começar**
-- [[Home|Página inicial]]
-- [[Comece-aqui|Comece aqui]]
-- [[Visao-geral-do-projeto|Visão geral]]
-- [[Glossario|Glossário]]
+- [Página inicial](https://github.com/tasantiago/patchd/wiki/Home)
+- [Comece aqui](https://github.com/tasantiago/patchd/wiki/Comece-aqui)
+- [Visão geral](https://github.com/tasantiago/patchd/wiki/Visao-geral-do-projeto)
+- [Glossário](https://github.com/tasantiago/patchd/wiki/Glossario)
 
 **Conhecer o sistema**
-- [[Arquitetura|Arquitetura]]
-- [[Mapa-do-repositorio|Mapa do repositório]]
-- [[Fluxos-principais|Fluxos principais]]
-- [[Agente-multiplataforma|Agente]]
-- [[Servidor-API-e-banco|Servidor, API e banco]]
-- [[Fontes-de-dados-por-SO|Fontes por SO]]
-- [[Compliance-e-vulnerabilidades|Compliance]]
-- [[Jobs-e-campanhas|Jobs e campanhas]]
-- [[Autoatendimento|Autoatendimento]]
+- [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura)
+- [Mapa do repositório](https://github.com/tasantiago/patchd/wiki/Mapa-do-repositorio)
+- [Fluxos principais](https://github.com/tasantiago/patchd/wiki/Fluxos-principais)
+- [Agente](https://github.com/tasantiago/patchd/wiki/Agente-multiplataforma)
+- [Servidor, API e banco](https://github.com/tasantiago/patchd/wiki/Servidor-API-e-banco)
+- [Fontes por SO](https://github.com/tasantiago/patchd/wiki/Fontes-de-dados-por-SO)
+- [Compliance](https://github.com/tasantiago/patchd/wiki/Compliance-e-vulnerabilidades)
+- [Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas)
+- [Autoatendimento](https://github.com/tasantiago/patchd/wiki/Autoatendimento)
 
 **Contribuir**
-- [[Ambiente-de-desenvolvimento|Ambiente local]]
-- [[Trilha-junior|Trilha júnior]]
-- [[Trilha-pleno|Trilha pleno]]
-- [[Como-contribuir|Contribuição / PR]]
-- [[Testes-e-qualidade|Testes]]
-- [[Primeiras-issues|Primeiras issues]]
+- [Ambiente local](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento)
+- [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior)
+- [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
+- [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
+- [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
+- [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues)
 
 **Referência**
-- [[Seguranca-no-desenvolvimento|Segurança]]
-- [[Diagnostico-e-depuracao|Diagnóstico]]
-- [[Decisoes-e-roadmap|Decisões e roadmap]]
-- [[Guia-para-mantenedores|Mantenedores]]
+- [Segurança](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento)
+- [Diagnóstico](https://github.com/tasantiago/patchd/wiki/Diagnostico-e-depuracao)
+- [Decisões e roadmap](https://github.com/tasantiago/patchd/wiki/Decisoes-e-roadmap)
+- [Mantenedores](https://github.com/tasantiago/patchd/wiki/Guia-para-mantenedores)
 
-- [[Trilha-junior-01-Primeiro-contato|Júnior: módulo 1]]
+- [Júnior: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)

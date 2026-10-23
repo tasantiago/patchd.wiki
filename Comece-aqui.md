@@ -11,7 +11,7 @@ Leia o [README](https://github.com/tasantiago/patchd/blob/main/README.md). Depoi
 - Por que um patch instalado pode ainda exigir reinicialização?
 - Por que a fonte e o instante de coleta importam?
 
-Se alguma resposta não estiver clara, leia [[Visao-geral-do-projeto|Visão geral]] e [[Fluxos-principais|Fluxos principais]].
+Se alguma resposta não estiver clara, leia [Visão geral](https://github.com/tasantiago/patchd/wiki/Visao-geral-do-projeto) e [Fluxos principais](https://github.com/tasantiago/patchd/wiki/Fluxos-principais).
 
 ## 2. Prepare as ferramentas
 
@@ -20,7 +20,7 @@ Se alguma resposta não estiver clara, leia [[Visao-geral-do-projeto|Visão gera
 - Editor com suporte a Go, como VS Code com a extensão Go.
 - Familiaridade básica com terminal, branches e commits. O toolchain do projeto é preparado no container; a versão declarada no `go.mod` é **Go 1.27.3** na revisão consultada.
 
-Veja o passo a passo em [[Ambiente-de-desenvolvimento|Ambiente de desenvolvimento]].
+Veja o passo a passo em [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento).
 
 ## 3. Descubra o mapa do código
 
@@ -40,7 +40,7 @@ Os testes podem exigir dependências adicionais (como banco temporário) e algun
 
 ## 5. Faça a primeira contribuição
 
-Escolha uma issue com escopo fechado, de preferência **documentação, testes de parser, mensagem de erro ou comportamento reproduzível**. Registre o comportamento atual, o esperado, um teste e o resultado. Abra PR pequeno seguindo [[Como-contribuir|Como contribuir]].
+Escolha uma issue com escopo fechado, de preferência **documentação, testes de parser, mensagem de erro ou comportamento reproduzível**. Registre o comportamento atual, o esperado, um teste e o resultado. Abra PR pequeno seguindo [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir).
 
 ### Verificação antes do primeiro PR
 
@@ -50,4 +50,4 @@ Escolha uma issue com escopo fechado, de preferência **documentação, testes d
 - [ ] Meu PR explica como reproduzir e validar.
 - [ ] Não alterei jobs ou operações privilegiadas sem revisão.
 
-**Depois:** [[Trilha-junior|Trilha júnior]] ou [[Trilha-pleno|Trilha pleno]].
+**Depois:** [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) ou [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno).

@@ -2,7 +2,7 @@
 
 **Bem-vindo ao projeto patchd.** Este é o ponto de entrada para quem quer entender, testar, corrigir ou ampliar o sistema. A documentação é escrita em português do Brasil, com trilhas acessíveis a pessoas desenvolvedoras de níveis júnior e pleno.
 
-> **Estado desta Wiki:** documentação de integração preparada em 22/10/2026, a partir do README e dos documentos públicos do repositório. Para confirmar uma funcionalidade, consulte o código da branch do PR e seus testes. Uma funcionalidade descrita como requisito não deve ser presumida operacional.
+> **Estado desta Wiki:** documentação de integração elaborada inicialmente em 22/10/2026, a partir do README e dos documentos públicos do repositório. Para confirmar uma funcionalidade, consulte o código da branch do PR e seus testes. Uma funcionalidade descrita como requisito não deve ser presumida operacional.
 
 ## Em uma frase
 
@@ -12,13 +12,13 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 
 | Eu quero… | Comece por… |
 | --- | --- |
-| Conhecer o projeto | [[Visao-geral-do-projeto|Visão geral]] e [[Glossario|Glossário]] |
-| Rodar o ambiente | [[Ambiente-de-desenvolvimento|Ambiente de desenvolvimento]] |
-| Entender o desenho | [[Arquitetura|Arquitetura]] e [[Fluxos-principais|Fluxos principais]] |
-| Entender o código | [[Mapa-do-repositorio|Mapa do repositório]] |
-| Fazer minha primeira contribuição | [[Trilha-junior|Trilha júnior]], [[Primeiras-issues|Primeiras issues]] e [[Como-contribuir|Como contribuir]] |
-| Assumir uma mudança maior | [[Trilha-pleno|Trilha pleno]] e [[Testes-e-qualidade|Testes e qualidade]] |
-| Investigar problema | [[Diagnostico-e-depuracao|Diagnóstico e depuração]] |
+| Conhecer o projeto | [Visão geral](https://github.com/tasantiago/patchd/wiki/Visao-geral-do-projeto) e [Glossário](https://github.com/tasantiago/patchd/wiki/Glossario) |
+| Rodar o ambiente | [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento) |
+| Entender o desenho | [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura) e [Fluxos principais](https://github.com/tasantiago/patchd/wiki/Fluxos-principais) |
+| Entender o código | [Mapa do repositório](https://github.com/tasantiago/patchd/wiki/Mapa-do-repositorio) |
+| Fazer minha primeira contribuição | [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior), [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir) |
+| Assumir uma mudança maior | [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno) e [Testes e qualidade](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade) |
+| Investigar problema | [Diagnóstico e depuração](https://github.com/tasantiago/patchd/wiki/Diagnostico-e-depuracao) |
 
 ## Componentes que você vai encontrar
 
@@ -45,9 +45,9 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
-**Próxima página:** [[Comece-aqui|Comece aqui em 30 minutos]].
+**Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
 
 ## Formação de colaboradores
 
-- [[Trilha-junior-01-Primeiro-contato|Trilha júnior — Módulo 1: primeiro contato]]
+- [Trilha júnior — Módulo 1: primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)

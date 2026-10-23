@@ -4,13 +4,13 @@
 
 ## Etapa 1 — contexto
 
-**Inicie pela aula guiada:** [[Trilha-junior-01-Primeiro-contato|Módulo 1 — Primeiro contato]].
+**Inicie pela aula guiada:** [Módulo 1 — Primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato).
 
-Leia [[Home|Home]], [[Visao-geral-do-projeto|Visão geral]], [[Arquitetura|Arquitetura]] e [[Glossario|Glossário]]. Explique para alguém: **o agente coleta e executa; o servidor decide**.
+Leia [Home](https://github.com/tasantiago/patchd/wiki/Home), [Visão geral](https://github.com/tasantiago/patchd/wiki/Visao-geral-do-projeto), [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura) e [Glossário](https://github.com/tasantiago/patchd/wiki/Glossario). Explique para alguém: **o agente coleta e executa; o servidor decide**.
 
 ## Etapa 2 — ambiente
 
-Siga [[Ambiente-de-desenvolvimento|Ambiente de desenvolvimento]]. Confirme `go version`, compilação e, quando possível, testes. Se falhar, abra issue com diagnóstico objetivo: qual comando, erro, SO e o que já tentou.
+Siga [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento). Confirme `go version`, compilação e, quando possível, testes. Se falhar, abra issue com diagnóstico objetivo: qual comando, erro, SO e o que já tentou.
 
 ## Etapa 3 — rastreamento
 
