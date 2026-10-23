@@ -24,3 +24,7 @@ O objetivo desta página é ensinar **onde procurar e o que testar**. As fontes 
 ## Escopo de testes
 
 **Windows:** valide em VM, inclusive arquitetura do registro 32/64 bits quando tocar software instalado. **Linux:** considere diferenças APT × DNF e casos sem rede. **macOS:** execute testes em sistema compatível quando depender de APIs do SO; cross-compilation não prova comportamento de runtime.
+
+## Aprofundamento — Trilha pleno
+
+Leia [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade) para investigar coletores nativos, proveniência, dados parciais, versões e compatibilidade sem executar jobs reais.

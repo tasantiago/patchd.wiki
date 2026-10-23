@@ -29,6 +29,7 @@
 - [Pleno: módulo 3](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)
 - [Pleno: módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)
 - [Pleno: módulo 5](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados)
+- [Pleno: módulo 6](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade)
 - [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 - [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
 - [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues)

@@ -45,7 +45,7 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
-**Trilha pleno em andamento:** [Módulo 5 — Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados).
+**Trilha pleno em andamento:** [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade).
 
 **Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
@@ -65,4 +65,5 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)
 - [Módulo 4 — Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)
 - [Módulo 5 — Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados)
+- [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade)
 - [Visão completa da trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)

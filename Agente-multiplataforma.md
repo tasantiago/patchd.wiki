@@ -33,3 +33,7 @@ O `patchd-agent` é o componente no endpoint. Seu trabalho é observar o SO, inf
 6. Valide build e testes dos sistemas que a alteração atinge.
 
 **Referências:** [fontes de verdade](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md) e [requisitos RF-01 a RF-11](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+
+## Aprofundamento — Trilha pleno
+
+Leia [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade) para investigar coletores nativos, proveniência, dados parciais, versões e compatibilidade sem executar jobs reais.
