@@ -10,6 +10,8 @@ Leia [Home](https://github.com/tasantiago/patchd/wiki/Home), [Visão geral](http
 
 ## Etapa 2 — ambiente
 
+**Faça a aula guiada:** [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).
+
 Siga [Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento). Confirme `go version`, compilação e, quando possível, testes. Se falhar, abra issue com diagnóstico objetivo: qual comando, erro, SO e o que já tentou.
 
 ## Etapa 3 — rastreamento

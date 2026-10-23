@@ -114,7 +114,7 @@ Antes do próximo módulo, o colaborador deve ser capaz de responder, com suas p
 - [ ] Entendeu fonte, frescor e reboot pendente.
 - [ ] Registrou o commit que está estudando ou consultou a branch `main` no navegador.
 
-**Próxima etapa:** [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento).
+**Próxima etapa:** [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).
 
 ---
 

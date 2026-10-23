@@ -51,3 +51,4 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 ## Formação de colaboradores
 
 - [Trilha júnior — Módulo 1: primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
+- [Trilha júnior — Módulo 2: ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)

@@ -30,3 +30,4 @@
 - [Mantenedores](https://github.com/tasantiago/patchd/wiki/Guia-para-mantenedores)
 
 - [Júnior: módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
+- [Júnior: módulo 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
