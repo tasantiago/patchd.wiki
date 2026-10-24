@@ -1,497 +1,311 @@
-# Trilha pleno — Módulo 5: Jobs, campanhas e máquinas de estados
+# Trilha Pleno — Módulo 5: Jobs, campanhas e máquinas de estados
 
-> **Nível:** pleno · **Pré-requisitos:** módulos 1 a 4 da trilha pleno ou competências equivalentes.  
-> **Objetivo:** compreender e revisar o ciclo de vida de tarefas remotas, sua autorização e execução segura, evidência de resultado, concorrência, auditoria e campanhas por anéis.  
-> **Formato:** somente documentação na Wiki; atividades no repositório `patchd`, sem pastas de laboratórios.  
-> **Ambiente:** testes locais e isolados com dados sintéticos; **nunca** executar jobs de atualização/reinício em máquinas operacionais durante a formação.
+> **Trilha:** Desenvolvedor pleno · **Edição:** aprofundada (outubro de 2026) · **Formato:** 100% Wiki, sem repositórios ou ZIPs de laboratório.  
+> **Pré-requisitos:** Go, testes automatizados, Git e fundamentos da trilha júnior.  
+> **Regra de evidência:** as decisões e os exemplos abaixo ensinam engenharia de software; não significam que uma função, tabela, endpoint ou estado já exista na revisão atual do `patchd`.
 
-**Limitação de verificação (23/10/2026):** não foi possível obter o commit remoto atual do `tasantiago/patchd`. Os estados completos, pseudocódigo, tabelas e contratos deste módulo são **modelos pedagógicos** — não declaração de que tenham sido implementados no projeto. A documentação de referência da Wiki descreve jobs tipados, assinados, com máquina-alvo e prazo, estados básicos (`pendente`, `entregue`, `concluido`, `falhou`, `rejeitado`, `cancelado`, `expirado`) e campanhas em anéis 0–9. Confirme tais requisitos no código e em [`docs/requisitos.md`](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md), especialmente **RF-08 e RF-25**, antes de propor mudanças.
+**Antes de alterar o sistema:** trabalhe em clone/branch local sem conexões de produção. Leia o commit escolhido, os documentos de requisitos, de segurança e os testes existentes. Quando não encontrar a implementação, escreva **“não confirmado no código analisado”**, em vez de preencher a lacuna por suposição. Nunca inclua credenciais, inventários reais ou identificadores institucionais em issues e PRs.
 
-## 1. O que o desenvolvedor será capaz de fazer
+**Ao final deste módulo, a pessoa desenvolvedora deverá conseguir:**
 
-Ao final, deverá conseguir:
+- Modelar transições e estados desconhecidos.
+- Controlar autorização e reentrega.
+- Projetar campanhas por anéis.
+- Exigir evidências para conclusão.
 
-1. Diferenciar **job**, **tentativa de entrega**, **execução**, **comprovação de efeito** e **campanha**.
-2. Localizar criação, autorização, despacho, execução e registro de resultados em uma revisão identificada por commit.
-3. Especificar transições válidas e rejeitar mudanças de estado impossíveis ou atrasadas.
-4. Evitar duplicidade de efeitos diante de timeout, respostas perdidas, reinício de processos e concorrência.
-5. Definir escopo de acesso, alvo, validade, assinatura, tipo permitido e parâmetros antes da execução.
-6. Descrever cancelamento, expiração e recuperação de estados ambíguos sem inventar sucesso.
-7. Projetar liberação gradual de campanhas e critérios verificáveis de pausa e avanço.
-8. Produzir uma proposta de alteração com matriz de testes, rastreabilidade e plano de reversão.
+**Entrega verificável:** Máquina de estados e revisão de job. Explica deduplicação, autorização, verificação e rollout.
 
-**Regra central:** um `HTTP 200`, um ACK de entrega ou `exit code = 0` não provam que a atualização resolveu a necessidade. O efeito deve ser **comprovado por evidência posterior**, por exemplo novo scan e versão efetivamente observada.
+## Como começar pelo código real
 
----
-
-## 2. Vocabulário e limites de responsabilidade
-
-| Conceito | Significado | Erro comum |
-| --- | --- | --- |
-| **Job** | Instrução tipada, endereçada e autorizada pelo servidor | Tratar JSON livre como comando de shell |
-| **Entrega** | Agente obteve a instrução | Marcar a tarefa como concluída ao entregar |
-| **Tentativa** | Uma passagem pelo ciclo de execução/entrega | Achar que cada tentativa é um job novo |
-| **Execução** | Agente tentou realizar a operação permitida | Equivaler processo encerrado a objetivo atingido |
-| **Evidência** | Dado observado após a ação | Aceitar `exit code` como prova única |
-| **Campanha** | Conjunto de alvos, regras, anéis e condições de progresso | Liberar toda a frota com base em um ACK |
-| **Anel** | Grupo de implantação gradual | Avançar mesmo com falhas não avaliadas |
-| **Idempotência** | Repetição da mesma operação lógica não duplica efeitos indevidos | Criar um identificador novo em todo reenvio |
-| **Lease / concessão temporária** | Permissão limitada para consumir trabalho | Presumir que lease expirado cancela ação em andamento |
-| **Fencing token** | Geração monotônica usada para rejeitar escritor obsoleto | Aceitar relatório de uma tentativa mais antiga como atual |
-
-O **servidor** determina política, alvo, tipos autorizados, janela e decisões de negócio. O **agente** autentica o servidor, valida instruções e executa somente operações reconhecidas e aprovadas; não executa código arbitrário enviado por API.
-
-## 3. Descobrindo o que realmente existe no patchd
-
-No checkout local, registre a revisão e faça buscas **sem executar jobs**:
+Primeiro, identifique a revisão. Assim dois desenvolvedores conseguem discutir o **mesmo comportamento**, e não arquivos de commits diferentes:
 
 ```bash
 git status --short
 git rev-parse --verify HEAD
-git ls-files 'cmd/*' 'internal/*' 'pkg/*' 'docs/*'
-git grep -n -i -E 'job|campaign|campanha|ring|anel|scheduler|dispatch|replay|signature|assinatura' -- '*.go' 'docs/*.md'
-git grep -n -i -E 'pendente|entregue|concluido|cancelado|expirado|failed|rejected|running|rescan|reboot' -- '*.go' 'docs/*.md'
+git ls-files 'cmd/**' 'internal/**' 'docs/**' '*_test.go' | head -100
 ```
 
-O código de saída 1 de `git grep` significa somente que o padrão não foi localizado entre os arquivos pesquisados. Não deduza que o recurso não existe. Examine pacotes, documentação e variações de nomenclatura. Registre em uma ficha:
+Para descobrir implementações e testes, prefira `git grep` a nomes presumidos de pacotes. Anote **caminho, função, chamada e teste** para cada afirmação. `grep` sem resultado significa apenas que aquele padrão não apareceu; talvez o projeto use outro nome ou outra organização.
 
-| Pergunta | O que registrar |
-| --- | --- |
-| Onde o job é criado? | Arquivo, função, rota, perfil autorizado, commit |
-| Onde é validado? | Tipos, parâmetros, assinatura, destinatário, prazo, escopo |
-| Onde é persistido? | Tabela/repositório real e chave de unicidade |
-| Como o agente recebe? | Polling/streaming, formato de entrega, token de tentativa |
-| Quem executa? | Mapeamento fechado tipo → executor e nível de privilégio |
-| Como reporta? | Identidade do job/tentativa, estado, erro e evidência |
-| Quem confirma o efeito? | Novo inventário/scan ou confirmação fundamentada |
-| Como cancela? | Políticas para antes/depois do início e estado final |
-| Como progride campanha? | Regras, transação e coordenação entre instâncias |
-| Quais testes existem? | Caminhos felizes, falhas, duplicidades e concorrência |
+Documentos de partida (verifique sua existência e atualização no clone): [README](https://github.com/tasantiago/patchd/blob/main/README.md), [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md), [segurança](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md), [fontes de verdade](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md) e [rotas](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md).
 
-Não inclua tokens, identificadores reais de estações, segredos, endereços internos ou saídas operacionais em PR público.
+## 1. Qual é o problema que uma máquina de estados resolve?
 
----
+Um job não é apenas uma função que será executada mais tarde. Ele possui **identidade**, **alvo autorizado**, **prazo**, **ação permitida**, **resultado**, **auditoria** e talvez **prova posterior de efeito**. Isso precisa resistir a reinício do agente, queda de rede e concorrência entre componentes.
 
-## 4. Modelo de máquina de estados
+Quando o estado é somente um texto livre, operações indevidas ficam possíveis: uma tarefa já concluída pode voltar a “pendente”; um cancelamento chega depois da execução; dois servidores podem entregar o mesmo comando; um script retorna zero sem atualizar o software. Uma máquina de estados explicita **quais transições são válidas** e o que cada uma significa.
 
-### 4.1 Estados mínimos descritos na Wiki
+## 2. Diferencie comando, execução e comprovação
 
-A página [Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas) documenta o fluxo simplificado abaixo. **É uma descrição de referência da Wiki; valide a correspondência com a implementação.**
+Considere uma campanha que solicita atualização do pacote X:
+
+1. **Decisão:** o servidor determina elegibilidade e autorização.
+2. **Despacho:** entrega uma intenção específica a um alvo, com identidade e validade.
+3. **Aceitação:** o agente verifica origem, alvo, capacidade e prazo.
+4. **Execução:** mecanismo nativo realiza a ação permitida.
+5. **Resultado de execução:** instalação foi tentada e houve uma resposta do mecanismo.
+6. **Verificação posterior:** nova coleta mostra a versão/atualização efetivamente aplicada e se é necessária reinicialização.
+7. **Conclusão:** o servidor registra um desfecho baseado na evidência exigida para aquele tipo de job.
+
+**`exit code == 0` não é prova universal de atualização concluída.** Pode significar apenas que o instalador terminou sem erro imediato, que é necessário reboot ou que a versão observada mudou somente parcialmente.
+
+## 3. Diagrama didático de estados
 
 ```mermaid
 stateDiagram-v2
-    [*] --> pendente
-    pendente --> entregue
-    pendente --> cancelado
-    pendente --> expirado
-    entregue --> concluido
-    entregue --> falhou
-    entregue --> rejeitado
+  [*] --> Pendente
+  Pendente --> Autorizado: política aprova
+  Autorizado --> Entregue: agente confirma recebimento
+  Entregue --> Executando: agente inicia
+  Executando --> AguardandoVerificacao: execução termina
+  AguardandoVerificacao --> Concluido: evidência satisfatória
+  AguardandoVerificacao --> Falhou: evidência negativa
+  Pendente --> Cancelado: cancelamento aceito
+  Autorizado --> Expirado: validade encerrada
+  Entregue --> Desconhecido: perda de confirmação
+  Desconhecido --> AguardandoVerificacao: reconciliação
 ```
 
-### 4.2 Proposta didática: separar execução da comprovação
+**Os nomes dos estados são PROPOSTA DIDÁTICA**, não enumeração confirmada do `patchd`. O projeto pode usar outros estados, dividir `Falhou` por categoria ou incorporar reboots. O importante é comparar o diagrama com a implementação atual e registrar diferenças.
 
-O modelo abaixo acrescenta estados para ensinar tratamento de ambiguidade. Não substitua o enum real do projeto sem uma decisão arquitetural, migração de dados e testes de compatibilidade.
+## 4. Como ler o gerenciador de jobs do patchd
 
-```mermaid
-stateDiagram-v2
-    [*] --> Pendente
-    Pendente --> Entregue: agente recebe
-    Pendente --> Cancelado: cancelamento antes da entrega
-    Pendente --> Expirado: prazo vencido
-    Entregue --> EmExecucao: início confirmado
-    Entregue --> Rejeitado: validação falhou
-    Entregue --> Expirado: não iniciado no prazo
-    EmExecucao --> AguardandoVerificacao: executor terminou
-    EmExecucao --> Falhou: erro comprovado
-    AguardandoVerificacao --> Concluido: novo scan confirma
-    AguardandoVerificacao --> Inconclusivo: evidência insuficiente
-    AguardandoVerificacao --> Falhou: evidência contradiz objetivo
-    Rejeitado --> [*]
-    Cancelado --> [*]
-    Expirado --> [*]
-    Falhou --> [*]
-    Concluido --> [*]
-    Inconclusivo --> [*]
+```bash
+git grep -n -Ei 'job|task|campaign|rollout|ring' -- '*.go' docs | head -160
+git grep -n -Ei 'sign|signature|nonce|expires|target|scope' -- '*.go' docs | head -120
+git grep -n -E 'FOR UPDATE|SKIP LOCKED|UPDATE.*RETURNING|ON CONFLICT' -- '*.go' '*.sql' || true
 ```
 
-**Política a decidir:** um cancelamento durante `EmExecucao` pode significar **solicitação de cancelamento**, não cancelamento consumado. A operação pode ser irreversível ou continuar no SO. É incorreto registrar `Cancelado` como se o efeito não tivesse ocorrido. É necessário reavaliar o estado e conservar a trilha de auditoria.
+**Passo 1:** localize de onde vem uma solicitação de job. **Passo 2:** encontre quem verifica autorização administrativa e escopo da estação. **Passo 3:** rastreie serialização, integridade, prazo e entrega. **Passo 4:** identifique a validação do agente antes da execução. **Passo 5:** procure onde são persistidos resultado, evidência, cancelamento e histórico. **Passo 6:** encontre transições testadas. Não aceite “tem uma coluna status” como documentação suficiente.
 
-### 4.3 Tabela de transições para revisão
+## 5. Invariantes de segurança para jobs
 
-| Origem | Evento | Destino esperado (didático) | Controle obrigatório |
-| --- | --- | --- | --- |
-| Pendente | Despacho autorizado | Entregue | Identidade, alvo, validade e contrato |
-| Pendente | Prazo atingido | Expirado | Horário confiável do servidor |
-| Pendente | Cancelamento autorizado | Cancelado | RBAC e motivo |
-| Entregue | Rejeição pelo agente | Rejeitado | Motivo sanitizado e auditoria |
-| Entregue | Início de execução | EmExecucao | Tentativa atual, limite de concorrência |
-| EmExecucao | Executor retorna | AguardandoVerificacao | Resultado não é comprovação de efeito |
-| AguardandoVerificacao | Nova coleta confirma objetivo | Concluido | Evidência atual e vinculada ao alvo |
-| AguardandoVerificacao | Coleta contraditória | Falhou ou Inconclusivo | Política documentada |
-| Qualquer terminal | Evento antigo ou repetido | Sem mudança | Rejeição/ACK idempotente e registro |
+| Invariante de projeto | Violação que deve ser bloqueada | Teste necessário |
+| --- | --- | --- |
+| Alvo é fixado e autenticado | Reaproveitar job de outra estação | Rejeição de alvo divergente |
+| Ação pertence a conjunto permitido | Envio de shell arbitrário | Rejeição de tipo desconhecido |
+| Autorização tem contexto e validade | Usar autorização expirada | Verificação temporal e de escopo |
+| Operação lógica tem ID estável | Duplicar ação após reenvio | Reentrega com o mesmo ID |
+| Estado avança somente por transições válidas | Reabrir job concluído indevidamente | Transições permitidas e negadas |
+| Evidência é associada ao job correto | Resultado de outra estação encerrar a tarefa | Conferência de origem e vínculo |
 
-O exercício de pleno é justificar **cada** transição, não adicionar estados para “parecer completo”. Estados, nomes e campos definitivos precisam ser acordados com o esquema e API existentes.
+Se o `patchd` assina determinados jobs, **confirme o que a assinatura protege**: somente o conteúdo, ou também alvo, expiração, parâmetros e versão? A presença de criptografia não prova que a aplicação autorizou corretamente a operação.
 
-### 4.4 Exemplo isolado de validação de transição em Go
-
-Um núcleo puro permite testar regras sem chamar o SO. Este é **um exemplo didático**, não um trecho extraído do `patchd`:
+## 6. Exemplo em Go: transições explícitas
 
 ```go
-package jobstate
-
 type State string
-
 const (
-    Pending   State = "pending"
+    Pending State = "pending"
     Delivered State = "delivered"
-    Running   State = "running"
-    Verifying State = "verifying"
-    Succeeded State = "succeeded"
-    Failed    State = "failed"
-    Rejected  State = "rejected"
-    Canceled  State = "canceled"
-    Expired   State = "expired"
+    Running State = "running"
+    AwaitingVerification State = "awaiting_verification"
+    Completed State = "completed"
 )
 
 func CanTransition(from, to State) bool {
-    transitions := map[State]map[State]bool{
-        Pending:   {Delivered: true, Canceled: true, Expired: true},
-        Delivered: {Running: true, Rejected: true, Expired: true},
-        Running:   {Verifying: true, Failed: true},
-        Verifying: {Succeeded: true, Failed: true},
-    }
-    return transitions[from][to]
-}
-```
-
-Uma função como essa testa **regras de transição**, mas **não** resolve, sozinha, autorização, concorrência, versionamento, idempotência, autenticação nem persistência. A transição real deve ser atômica e condicionada ao estado/versão anteriores.
-
-Exemplos de testes (`*_test.go`, somente para ilustrar o raciocínio):
-
-```go
-package jobstate
-
-import "testing"
-
-func TestCanTransition(t *testing.T) {
-    tests := []struct {
-        name       string
-        from, to   State
-        want       bool
-    }{
-        {"entrega permitida", Pending, Delivered, true},
-        {"sucesso sem verificacao rejeitado", Running, Succeeded, false},
-        {"terminal nao reabre", Succeeded, Running, false},
-        {"cancelar antes da entrega", Pending, Canceled, true},
-        {"rejeita estado desconhecido", State("?"), Running, false},
-    }
-    for _, tt := range tests {
-        t.Run(tt.name, func(t *testing.T) {
-            if got := CanTransition(tt.from, tt.to); got != tt.want {
-                t.Fatalf("CanTransition(%q, %q) = %t; esperado %t", tt.from, tt.to, got, tt.want)
-            }
-        })
+    switch from {
+    case Pending:
+        return to == Delivered
+    case Delivered:
+        return to == Running
+    case Running:
+        return to == AwaitingVerification
+    case AwaitingVerification:
+        return to == Completed
+    default:
+        return false
     }
 }
 ```
 
----
+Esse código é **um recorte para leitura**, não máquina completa: omite erro, falha, cancelamento, expiração e reconciliação. A implementação real precisa persistir a transição atomicamente e verificar autorização e revisão de estado no banco.
 
-## 5. Job seguro: identidade, autorização e prazo
+Uma boa revisão pergunta: a função que valida transição é usada em todos os caminhos, inclusive rotas administrativas, reentrega e reprocessamento de fila? Há uma única definição de transições, ou vários `switch` divergentes?
 
-Um job deve ser um **objeto de domínio tipado**: tipo de ação permitido, destino exato, parâmetros previamente validados, identidade de quem autorizou, janela/expiração, identificadores de deduplicação e dados de auditoria.
+## 7. Concorrência: dois despachantes, uma tarefa
 
-Exemplo **fictício de formato**, que **não** corresponde a um contrato confirmado do projeto:
+Uma consulta simples `SELECT ... WHERE status='pending'` pode selecionar a mesma linha para duas instâncias de servidor. É preciso mecanismo atômico para **adquirir** a tarefa ou validar a transição de estado. Estratégias possíveis incluem `UPDATE ... WHERE status='pending' RETURNING`, locks ou *leases* com vencimento.
 
-```json
-{
-  "job_id": "job-exemplo-001",
-  "target_id": "host-teste-001",
-  "type": "rescan",
-  "issued_at": "2026-10-23T14:00:00Z",
-  "expires_at": "2026-10-23T14:15:00Z",
-  "attempt_id": "tentativa-exemplo-01",
-  "parameters": {}
-}
-```
-
-**Revisão de segurança:**
-
-- **Servidor antes de criar:** quem solicitou? Pode operar **esse** alvo? Tipo permitido? Janela? Exceções? Estado do ativo? Regras de campanha?
-- **Agente antes de executar:** a instrução foi autenticada e íntegra? Destina-se a esta máquina? Está dentro do prazo? O tipo e os parâmetros estão na lista permitida? Já houve execução dessa identidade lógica?
-- **Na execução:** privilégio mínimo, parâmetros validados, tempo limite, logs higienizados e nenhum shell arbitrário.
-- **No retorno:** vincular resultado a job, tentativa e versão; rejeitar mensagem antiga, de identidade errada ou não autenticada.
-
-Assinatura criptográfica e validade temporal dependem de desenho completo de distribuição/rotação de chaves, relógio e prevenção de replay; **não invente fallback inseguro** para aceitar jobs após falha de verificação. A criação ou alteração de mecanismo de assinatura exige revisão de segurança especializada.
-
----
-
-## 6. Idempotência, reentrega e concorrência
-
-### 6.1 Uma mesma operação lógica pode chegar várias vezes
-
-Considere o cenário:
-
-```mermaid
-sequenceDiagram
-    participant S as Servidor
-    participant A as Agente
-    participant D as Registro persistente
-    S->>A: Job J, tentativa T1
-    A->>D: Registrar recebimento/execução de J
-    A->>A: Operação tipada permitida
-    A--xS: Resposta perdida
-    S->>A: Reentrega do mesmo J
-    A->>D: Consultar registro de J
-    D-->>A: Já processado / estado conhecido
-    A-->>S: Repetir resultado conhecido, sem novo efeito
-```
-
-O identificador lógico do job deve permanecer **estável** no reenvio; o identificador da tentativa pode mudar. Um registro de deduplicação mantido apenas em memória desaparece no reinício. **Não é possível garantir automaticamente “exatamente uma execução” em toda falha de SO/rede**: quando há efeito externo não transacional, podem existir resultados ambíguos. O projeto deve registrar essa ambiguidade e reconciliar por evidência, não prometer o que não pode comprovar.
-
-### 6.2 Despacho concorrente entre servidores
-
-Se dois servidores selecionam o mesmo job ao mesmo tempo, ambos podem tentar entregá-lo. Técnicas possíveis (a selecionar **após** verificar o esquema real):
-
-- **Transição condicional atômica** (`UPDATE ... WHERE state = 'pending' ... RETURNING`) para garantir quem ganhou o despacho.
-- **`SELECT ... FOR UPDATE SKIP LOCKED`** quando adequado para consumidores concorrentes de uma fila relacional.
-- **Lease com geração/fencing** para distinguir consumidor atual de consumidor obsoleto.
-- **Unique constraints** para impedir duplicações lógicas na persistência.
-
-> **Atenção:** `SKIP LOCKED` ajuda a selecionar trabalho concorrente, mas não substitui transação, persistência de resultado, deduplicação no agente ou proteção contra processador obsoleto. `lease` vencido **não** significa que a execução remota parou.
-
-Exemplo SQL **conceitual**, não adaptado ao banco atual do patchd:
+Exemplo SQL **ilustrativo**, não testado contra o esquema do patchd:
 
 ```sql
--- Exemplo de projeto: confirme tabelas e colunas antes de usar.
-BEGIN;
-
-WITH claim AS (
-  SELECT id
-  FROM job_queue
-  WHERE state = 'pending'
-  ORDER BY created_at, id
-  FOR UPDATE SKIP LOCKED
-  LIMIT 1
-)
-UPDATE job_queue AS j
-SET state = 'delivered', generation = generation + 1
-FROM claim
-WHERE j.id = claim.id
-RETURNING j.id, j.generation;
-
-COMMIT;
+UPDATE jobs_example
+SET status = 'leased', lease_owner = $2, lease_until = now() + interval '2 minutes'
+WHERE id = $1 AND status = 'pending'
+RETURNING id, status;
 ```
 
-**Limite desse exemplo:** ele marca `delivered` no servidor **antes** de comprovar o recebimento remoto. Uma implementação real precisa definir a semântica desse estado (por exemplo “reservado para entrega”), o tratamento de falha após o commit e o protocolo de ACK. Não copie para produção como solução pronta.
+Somente uma transação deve conseguir a alteração quando concorre pela mesma linha na situação prevista. Porém `lease_until` tem semântica: se a lease expirar e a tarefa estiver em execução, uma nova entrega pode causar execução duplicada. Portanto, o agente precisa da identidade lógica e da reconciliação. **Lease não transforma efeito externo em exactly once.**
 
-### 6.3 Resultados fora de ordem
+## 8. Idempotência em jobs é mais difícil que em inventário
 
-Um resultado da tentativa antiga não pode sobrescrever o da geração corrente. Uma política viável exige combinação de:
+Reenviar o mesmo resultado de uma atualização pode ser seguro se o servidor deduplica. Reexecutar a atualização não necessariamente é. Repetir o reboot pode ser disruptivo. **Não confunda idempotência da API de estado com idempotência do efeito no sistema operacional**.
 
-1. `job_id` estável e `attempt_id`/geração identificável;
-2. transição condicional no servidor (`estado anterior` + `versão`);
-3. registro imutável de eventos, inclusive os descartados;
-4. reconciliação com inventário posterior.
+Uma política robusta distingue:
 
-**Exemplo:** o servidor vê falha de T1, reenvia T2 e recebe sucesso atrasado de T1. O sucesso de T1 não deve ser assumido como estado atual sem validar a evidência e a política de geração.
+- **Pedido duplicado:** mesmo job ID e conteúdo → reconhecer sem agendar duas ações.
+- **Resultado duplicado:** mesmo ID e evidência → aceitar ou ignorar de modo previsível.
+- **Mensagem contraditória:** mesmo ID com payload diferente → rejeitar/auditar.
+- **Estado desconhecido:** houve timeout durante efeito local → consultar e verificar antes de repetir.
+- **Novo job semelhante:** IDs diferentes com a mesma ação → política de colisão, manutenção e autorização.
 
----
+Um agent reinstall não pode apagar silenciosamente toda a memória de operações recentes sem política documentada.
 
-## 7. Cancelamento, expiração e falhas parciais
+## 9. Cancelamento, expiração e recuperação
 
-| Situação | Tratamento recomendado a avaliar |
+O cancelamento deve ser definido por estágio. Um job pendente geralmente pode ser cancelado antes da entrega. Depois que um instalador iniciou, “cancelar” talvez signifique apenas **não iniciar próximas etapas**; abortá-lo à força pode corromper o sistema. Uma tarefa expirada não deve ganhar nova validade por reentrega sem nova autorização.
+
+| Situação | Pergunta obrigatória |
 | --- | --- |
-| Cancelou antes da entrega | Impedir despacho e registrar quem/motivo |
-| Cancelou após a entrega, antes da execução | Propagar solicitação, aguardar ACK e auditar |
-| Cancelou durante atualização | Não prometer reversão; verificar capacidade do executor e estado real |
-| Job expirou enquanto agente estava offline | Agente deve rejeitar instrução vencida, conforme contrato |
-| Servidor reiniciou após persistir | Recuperar estado durável; não reiniciar job indiscriminadamente |
-| Agente reiniciou após iniciar efeito | Registrar estado desconhecido e consultar evidência antes de reexecutar |
-| Resultado HTTP chegou duplicado | Aceitar de modo idempotente ou rejeitar sem novo efeito |
-| Nova coleta não confirma a atualização | Estado inconclusivo/falha, não “concluído” por `exit code` |
+| Cancelamento antes do despacho | A transição bloqueia toda nova entrega? |
+| Cancelamento durante download | É seguro interromper? Há resíduos? |
+| Cancelamento durante instalação | O mecanismo nativo suporta aborto consistente? |
+| Reinício pendente | Como o job sinaliza pendência sem marcar sucesso final? |
+| Agente reiniciado | Qual estado durável permite reconciliação? |
+| Relógio local errado | Como validade e ordem são verificadas? |
 
-A política de timeout e cancelamento deve ser específica para cada **tipo de job**; interromper uma instalação na metade pode ser mais perigoso do que deixá-la terminar sob observação. Não adote a mesma retentativa para `rescan`, instalação de patch, reboot e firmware sem análise individual.
+## 10. Campanhas e anéis de implantação
 
----
-
-## 8. Campanhas e anéis: liberação gradual
-
-A descrição existente do projeto prevê **anéis 0 a 9**, janelas semanais por fuso local e decisões de avanço baseadas em resultados. Confirme a implementação e os critérios em [`docs/requisitos.md`](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md) (RF-25) e na [página de jobs](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas).
-
-### 8.1 Visão geral
+Uma campanha não é um `for` para disparar tarefas em toda a frota. É um controlador de risco. Anéis permitem executar em um conjunto inicial, coletar evidências e decidir a próxima fase.
 
 ```mermaid
-flowchart TD
-    A[Campanha criada e autorizada] --> B[Anel 0: piloto]
-    B --> C[Coleta de resultado e inventário]
-    C --> D{Critérios de avanço atendidos?}
-    D -->|Sim| E[Autorizar próximo anel]
-    D -->|Não| F[Pausar e registrar motivo]
-    E --> G[Próximo anel autorizado]
-    G --> C
-    F --> H[Revisão e decisão humana]
-    H -->|Retomar com autorização| C
+flowchart LR
+  P[Planejar] --> A[Anel piloto]
+  A --> G{Critérios de saúde?}
+  G -->|Sim e janela válida| B[Anel intermediário]
+  G -->|Não| H[Pausar e investigar]
+  B --> I{Critérios de saúde?}
+  I -->|Sim| C[Anel ampliado]
+  I -->|Não| H
 ```
 
-### 8.2 O que medir antes de liberar o próximo anel
+O que medir antes de ampliar: sucesso **confirmado**, falhas por categoria, reinício pendente, indisponibilidade de agente, atraso de inventário, tempo desde o rollout, número absoluto de dispositivos afetados e presença de problemas críticos. Um percentual alto pode mascarar muitas falhas quando a frota é grande.
 
-- Quantos equipamentos **eram elegíveis**, quantos receberam job, quantos o executaram e quantos **foram verificados**?
-- Há evidências **novas** ou somente ACK antigo?
-- Qual a taxa de falhas, de estados inconclusivos e de falta de check-in?
-- Houve regressão, reinício não planejado ou incompatibilidade?
-- O horário está dentro da janela do **fuso do ativo** e das exceções operacionais?
-- Existem limiares aprovados e política explícita para dados insuficientes?
+### Fórmula comentada
 
-**Não invente percentuais ou metas**: métricas e gatilhos de avanço devem vir de decisão explícita de produto/segurança e de dados confiáveis. A ausência de evidência suficiente **não** é aprovação automática.
+Se há 200 estações elegíveis e apenas 160 possuem prova válida de atualização, a taxa de confirmação é `160 / 200 × 100 = 80%`. As outras 40 **não são necessariamente falhas**: podem estar offline, pendentes de reinício ou sem coleta. O painel precisa discriminar os motivos.
 
-### 8.3 Impedir avanço duplo
+## 11. Auditoria como trilha de causa e efeito
 
-Duas instâncias do servidor podem tentar liberar o mesmo anel. A aprovação e a transição devem ocorrer em uma operação persistente e concorrente-segura (por exemplo, versionamento otimista ou lock transacional no PostgreSQL), registrando autor, instante, versão de política e motivo. Registre **uma** liberação efetiva para cada transição; tentativas duplicadas não podem multiplicar a distribuição.
+Um registro de auditoria útil responde: **quem** autorizou, **com qual permissão**, **qual alvo e escopo**, **qual ação e versão do payload**, **quando** foi autorizada, **que agente executou**, **que evidência foi recebida**, **qual mudança de estado ocorreu** e **que componente tomou a decisão**. Prefira IDs, horários e campos mínimos; não registre segredos, comandos sensíveis ou payloads brutos sem necessidade.
 
-### 8.4 Pausar, retomar, encerrar e reverter
+Garanta que eventos de auditoria não possam ser alterados de maneira invisível por uma simples edição de status. Se houver retenção ou requisitos regulatórios, documente-os com o mantenedor antes de escolher tecnologias.
 
-- **Pausar** impede novos despachos; não implica desfazer jobs em andamento.
-- **Retomar** requer autorização, reavaliação de elegibilidade e janela.
-- **Encerrar** não deve apagar histórico, relatórios ou evidências.
-- **Reverter** depende do tipo de atualização e do suporte real do SO/pacote; não prometê-la sem testes e plano específico.
+## 12. Matriz de falhas e testes de regressão
 
----
-
-## 9. Auditoria e observabilidade
-
-Para cada job, investigue se o código atual registra pelo menos os conceitos abaixo. A lista é **critério de revisão**, não afirmação de tabelas existentes:
-
-| Campo conceitual | Finalidade |
+| Cenário | Comportamento a demonstrar |
 | --- | --- |
-| Identificador do job e campanha | Correlação |
-| Alvo e escopo autorizado | Evitar execução em equipamento errado |
-| Solicitante, aprovador, motivo e política | Responsabilização |
-| Tipo e parâmetros permitidos (sem segredos) | Auditoria do pedido |
-| Criação, entrega, início, fim e verificação | Linha do tempo |
-| Tentativa, geração e versão do estado | Diagnóstico de reentrega/concorrência |
-| Expiração, janela e fuso | Verificação temporal |
-| Resultado de executor e evidência independente | Distinguir execução de efeito |
-| Rejeição, cancelamento e falhas | Análise de negação/recuperação |
-| Identificador de correlação | Rastrear a comunicação sem dados sensíveis |
+| Mesmo job recebido duas vezes | Uma única operação lógica local |
+| Job destinado a outra estação | Rejeição e auditoria |
+| Job expirado | Rejeição, sem execução |
+| Assinatura/parâmetro alterado | Rejeição sem fallback inseguro |
+| Queda após execução antes do ACK | Reconciliação sem executar novamente por impulso |
+| Dois despachantes | Uma aquisição legítima da tarefa |
+| Falha na verificação pós-instalação | Não marcar conclusão confirmada |
+| Campanha pausada | Não liberar novas tarefas indevidamente |
+| Agente com capacidade antiga | Rejeição controlada da ação incompatível |
+| Reboot necessário | Estado explícito sem falso sucesso |
 
-Evite salvar tokens, chaves, comandos arbitrários, conteúdo de arquivos pessoais ou inventário sensível nos logs. Uma trilha de eventos deve preservar a distinção entre histórico observado e estado corrente calculado.
+## 13. Atividade orientada
 
-**Métricas sugeridas para desenho (não métricas confirmadas):** jobs por estado/tipo, latência entre criação-entrega-execução-verificação, backlog por anel, duplicatas deduplicadas, respostas fora de ordem, percentuais sem evidência e campanhas pausadas.
+Escolha um tipo de job existente de baixo risco e trace sua autorização, entrega, execução, resultado, verificação e cancelamento. Preencha um diagrama **a partir do código** e localize as condições de corrida. Proponha um teste de reentrega que prove ausência de execução repetida, utilizando mocks de executor e banco isolado; não envie ações a estações reais.
 
----
+**Critério pleno:** consegue descrever estado desconhecido, deduplicação, segurança do comando e decisão de avanço de campanha sem basear a conclusão exclusivamente no retorno do processo.
 
-## 10. Testes obrigatórios a planejar
+## Leituras técnicas
 
-Escreva um plano de testes para o código realmente encontrado. Dê preferência a teste puro de transições e mocks/fakes de persistência e executor antes de qualquer teste integrado.
+- [PostgreSQL — locking](https://www.postgresql.org/docs/current/explicit-locking.html)
+- [PostgreSQL — UPDATE](https://www.postgresql.org/docs/current/sql-update.html)
+- [Go — errors](https://go.dev/blog/go1.13-errors)
+- [Go — context](https://pkg.go.dev/context)
 
-| Cenário | Resultado esperado |
-| --- | --- |
-| Tipo de job desconhecido | Rejeição; nada executado |
-| Assinatura, destinatário ou validade inválidos | Rejeição auditável |
-| Mesmo job entregue duas vezes | Nenhum efeito duplicado involuntário |
-| Resultado de tentativa antiga | Não sobrescreve tentativa mais nova |
-| Estado terminal recebe atualização | Não reabre job sem transição explicitamente prevista |
-| Dois servidores tentam reservar mesmo job | Um único vencedor efetivo |
-| Cancelamento antes da entrega | Nenhum novo despacho |
-| Cancelamento durante execução | Não declarar cancelamento consumado sem evidência |
-| Falha após commit e antes do ACK | Recuperação sem reinvenção do job |
-| Fim do prazo no agente offline | Rejeitar execução vencida |
-| `exit code = 0` sem novo inventário | Não marcar efeito como comprovado |
-| Campanha com falha em anel piloto | Bloquear avanço automático conforme política |
-| Duas instâncias liberam o próximo anel | Uma única transição persistida |
-| Ativo aposentado, exceção ou não elegível | Impedir direcionamento conforme política |
-| Telemetria com dados pessoais | Redação/mascaramento sem perder diagnóstico |
 
-Critérios adicionais devem cobrir `go test ./...`, `go vet ./...`, testes de corrida quando aplicáveis e testes de integração com PostgreSQL **isolado**, usando dados sintéticos. Não rode endpoints de jobs reais apenas para “testar o caminho”.
 
----
+## Oficina de segurança — assinar um job não basta
 
-## 11. Atividade prática — revisão técnica de um fluxo real
+### Passo 1: escreva tudo que a autorização pretende vincular
 
-**Missão:** escolher **um** tipo de job já existente no commit analisado (preferencialmente `rescan`, se efetivamente implementado). Produzir uma proposta revisável sobre comportamento sob reentrega, timeout e resultado fora de ordem. **A atividade pode ser concluída por documentação e testes sem implantação nem execução remota.**
+Um job demonstrativo possui: identificador, tipo de operação, parâmetros, identificador e identidade do alvo, criador autorizado, escopo, versão do comando, momento de autorização e expiração. Se um campo relevante não estiver coberto pelo mecanismo de integridade, um atacante pode tentar alterá-lo. Se a verificação existir só no servidor, um agente comprometido ou uma entrega maliciosa pode tentar ignorá-la. Confirme as garantias reais na implementação — assinatura, armazenamento e verificação — sem divulgar chaves privadas ou credenciais.
 
-### Passo A — Evidência
+### Passo 2: separe integridade de autorização
 
-- Anote o commit, requisito, rota/handler se existir, serviço/repositório real e executor do agente.
-- Desenhe uma sequência **real**, marcada com referências a arquivos/funções.
-- Separe fatos observados de hipóteses e lacunas.
+Assinatura criptográfica prova integridade/autoria dentro das condições da chave usada. Isso não responde se um usuário **tinha direito** a reiniciar aquela estação ou se a autorização ainda é válida. Uma política de autorização incorreta pode produzir um job perfeitamente assinado e igualmente indevido. Por isso, teste separadamente autorização do operador, escopo do dispositivo, integridade do payload e permissão local de execução.
 
-### Passo B — Contrato
+### Passo 3: bloqueie reexecução
 
-Descreva os dados necessários para validar alvo, tipo, prazo, tentativas e confirmação do efeito. Se o contrato não contempla alguma informação, trate como **proposta de mudança** com impacto em migração e compatibilidade.
+O agente precisa reconhecer identidade de tarefa que já executou. Essa memória deve suportar quedas e manter-se coerente com resultado persistido. Um número sequencial simples pode falhar em reinstalação; um UUID único sem durabilidade local também pode falhar. Compare alternativas com o ciclo de vida e o modelo de ameaças reais.
 
-### Passo C — Concorrência e falhas
+## Oficina de transições em três cenários
 
-Explique o que acontece em três casos: (1) servidor reinicia após persistir entrega; (2) agente reenvia resultado; (3) duas instâncias tentam despachar o mesmo job.
+**Cenário A — cancelamento chega antes do despacho.** A transição deve ser registrada de modo que nenhum despachante leia o item como pendente. Se o despachante já adquiriu uma lease, deve existir protocolo para rejeitar ou interromper execução ainda não iniciada.
 
-### Passo D — Testes
+**Cenário B — o agente inicia instalação e perde conectividade.** Estado do servidor não é prova de que execução parou. Não entregue um job novo com o mesmo efeito sem verificar a situação. Registre e monitore um estado de reconciliação/indeterminação.
 
-Relacione no mínimo 6 casos de teste para o comportamento encontrado: dois positivos, dois de negação e dois de recuperação/concorrência. Aponte testes existentes e lacunas, sem afirmar cobertura não medida.
+**Cenário C — atualização exige reinício.** O resultado inicial pode ser sucesso do instalador e pendência de reboot, não “compliance atingido”. Só após sinal apropriado (e uma coleta válida, quando exigida) é possível afirmar conclusão para aquela política.
 
-### Passo E — Proposta para revisão
+## Campanha piloto: exercício numérico comentado
 
-Prepare um documento de até duas páginas ou PR documental com:
+Suponha uma campanha fictícia com 250 estações elegíveis. Resultados: 180 verificadas com sucesso, 30 aguardando reboot, 20 offline, 10 falhas verificadas e 10 sem evidência suficiente.
+
+| Categoria | Quantidade | Parcela do total |
+| --- | ---: | ---: |
+| Sucesso verificado | 180 | 72% |
+| Aguardando reboot | 30 | 12% |
+| Offline | 20 | 8% |
+| Falha confirmada | 10 | 4% |
+| Evidência insuficiente | 10 | 4% |
+| **Total** | **250** | **100%** |
+
+Cálculo de sucesso confirmado: `180/250 × 100 = 72%`. É incorreto anunciar 96% de sucesso simplesmente ignorando não confirmados ou usando apenas máquinas que responderam. Um limiar de avanço da campanha, se existir, precisa considerar categorias, criticidade, período de observação e regras autorizadas. **Os valores são didáticos, não resultados do patchd.**
+
+## Perguntas sobre rollout
+
+- O que caracteriza um anel: localização, grupo AD, perfil, sistema operacional ou seleção manual? Confirme o que existe.
+- Quais condições impedem avanço automático? Erro crítico, reboot pendente, cobertura insuficiente, tempo mínimo ou decisão do operador?
+- Como desconsiderar máquinas fora de escopo sem alterar artificialmente o denominador?
+- Um job cancelado pode ser reativado por retentativa anterior?
+- Há trilha de auditoria de quem pausou ou reabriu a campanha?
+
+## Revisão final de uma mudança em jobs
+
+A Issue deve relacionar **requisito aprovado → estado → transição → identidade/autorização → persistência → evidência → testes**. Em revisão, peça uma reprodução de: reentrega do mesmo job, assinatura inválida, alvo divergente, validade expirada, corrida entre dois despachantes, cancelamento tardio e resultado duplicado. Se qualquer cenário executar um comando proibido, a alteração deve ser rejeitada até correção.
+
+
+## Autoverificação: explique sem consultar a solução
+
+1. Quais dados você consegue **comprovar no código** e quais são apenas decisões propostas?
+2. Que resultado é observado no cenário normal e no cenário de falha?
+3. Como evitar falso sucesso, execução repetida ou perda silenciosa de dados?
+4. Quais testes demonstram o requisito, inclusive quando entradas são inválidas?
+5. Quem precisa revisar uma mudança que ultrapassa a fronteira de um componente?
+
+## Como registrar a entrega para o mantenedor
+
+Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 ```markdown
-## Revisão de jobs — <tipo>
-- Commit analisado:
-- Requisito de referência:
-- Fluxo real e arquivos/funções:
-- Estados reais identificados:
-- Critérios de autorização e validade:
-- Deduplicação e concorrência atuais:
-- Como o efeito é confirmado:
-- Falhas observadas / riscos (com evidência):
-- Alteração proposta e compatibilidade:
-- Testes executados e não executados:
-- Plano de reversão / mitigação:
-- Revisores necessários:
+### Evidências
+- Commit analisado: <hash>
+- Arquivos/funções estudados: <caminho e símbolos reais>
+- Requisito relacionado: <documento e seção>
+
+### Comportamento observado
+- Fluxo normal: <explicação e evidência>
+- Falhas e limitações: <explicação e evidência>
+
+### Proposta
+- Mudança necessária: <escopo pequeno>
+- Alternativas e decisão: <opções com riscos>
+- Impacto agente/servidor/banco/API: <o que muda e o que não muda>
+
+### Verificação
+- Testes executados: <comandos, ambiente e resultados>
+- Testes não executados: <motivos>
+- Segurança, compatibilidade e rollback: <evidências>
 ```
 
-**Não faça migration, alteração em RBAC, assinatura, execução remota ou liberação de campanha automaticamente:** proponha em Issue/PR, solicite revisão e só implemente após aprovação do escopo.
+> A conclusão de um módulo é uma **avaliação de aprendizagem**, não uma autorização para implantar código nem uma confirmação de que ele já passou por revisão de produção.
 
----
 
-## 12. Critérios de aprovação do mantenedor
-
-O módulo estará **concluído pedagogicamente** quando o colaborador:
-
-- [ ] Diferenciar entrega, execução e comprovação de efeito com exemplo.
-- [ ] Apresentar mapa do fluxo **do commit real** e evidência de cada ponto.
-- [ ] Descrever transições permitidas/proibidas e eventos atrasados.
-- [ ] Demonstrar como prevenir entrega/processamento duplicados.
-- [ ] Identificar limites de cancelamento, expiração e reexecução.
-- [ ] Propor critérios seguros de pausa e avanço da campanha.
-- [ ] Fornecer testes de falha, negação e concorrência, ou lacunas justificadas.
-- [ ] Documentar risco, compatibilidade, auditoria e reversão.
-- [ ] Submeter material revisável, sem segredos nem uso de produção.
-
-A avaliação da trilha **não** confere privilégios para operar máquinas, bancos ou campanhas. Uma implementação só poderá ser considerada pronta após testes e aprovação do mantenedor.
-
----
-
-## 13. Referências
-
-### Do patchd (validar na revisão usada)
-
-- [Requisitos: RF-08 e RF-25](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md)
-- [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
-- [Operação](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md)
-- [Rotas documentadas](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
-- [Wiki: Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas)
-- [Trilha pleno — Módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)
-
-### Fontes técnicas oficiais
-
-- [PostgreSQL — Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html)
-- [PostgreSQL — SELECT, cláusula `SKIP LOCKED`](https://www.postgresql.org/docs/current/sql-select.html)
-- [Go — `context`](https://pkg.go.dev/context)
-- [Go — `database/sql`](https://pkg.go.dev/database/sql)
-- [Go — `testing`](https://pkg.go.dev/testing)
-- [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
-
----
-
-**Próximo:** [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno) → **Módulo 6: Integração multiplataforma e fontes de verdade** (planejado; publicar link somente depois de criar a página).
+**Próximo:** [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade).

@@ -57,3 +57,7 @@ Quem revisa deverá conseguir responder: a solução atende ao requisito? Os tes
 - Não presumir aprovação automática com testes verdes.
 
 Os arquivos-modelo de Issue e Pull Request entregues no pacote são sugestões para colocar no repositório principal.
+
+## Contribuições de escopo pleno
+
+Para uma mudança que atravesse componentes, utilize o roteiro do [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica) para registrar o problema, contratos afetados, testes, segurança, compatibilidade e reversão antes de solicitar a revisão.

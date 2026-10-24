@@ -1,238 +1,307 @@
-# Trilha pleno — Módulo 2: API REST, validação e autorização
+# Trilha Pleno — Módulo 2: API REST, validação e autorização
 
-> **Nível:** pleno | **Pré-requisito:** [Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos).  
-> **Resultado da aula:** saber projetar, implementar, testar e revisar uma rota HTTP protegida, distinguindo autenticação, autorização por função e autorização por objeto.  
-> **Estudo de caso:** alteração de etiqueta de dispositivo em um **laboratório isolado**. A rota, os nomes dos perfis e os dados abaixo **não representam um endpoint implementado no patchd**.
+> **Trilha:** Desenvolvedor pleno · **Edição:** aprofundada (outubro de 2026) · **Formato:** 100% Wiki, sem repositórios ou ZIPs de laboratório.  
+> **Pré-requisitos:** Go, testes automatizados, Git e fundamentos da trilha júnior.  
+> **Regra de evidência:** as decisões e os exemplos abaixo ensinam engenharia de software; não significam que uma função, tabela, endpoint ou estado já exista na revisão atual do `patchd`.
 
-## O que será entregue
+**Antes de alterar o sistema:** trabalhe em clone/branch local sem conexões de produção. Leia o commit escolhido, os documentos de requisitos, de segurança e os testes existentes. Quando não encontrar a implementação, escreva **“não confirmado no código analisado”**, em vez de preencher a lacuna por suposição. Nunca inclua credenciais, inventários reais ou identificadores institucionais em issues e PRs.
 
-Ao concluir este módulo, a pessoa desenvolvedora deverá apresentar:
+**Ao final deste módulo, a pessoa desenvolvedora deverá conseguir:**
 
-1. Um **mapa do fluxo HTTP** (roteamento → autenticação → autorização → validação → caso de uso → persistência → resposta).
-2. Uma **matriz de permissões e respostas** para o contrato estudado.
-3. Os resultados documentados dos testes automatizados do laboratório, com evidências de casos de negação.
-4. Uma **ficha de revisão** de uma rota existente no repositório `patchd`, identificando pontos confirmados, lacunas e riscos, sem modificar produção.
-5. Opcionalmente, uma sugestão de Issue ou PR pequeno, previamente validado com o mantenedor.
+- Diferenciar autenticação, autorização e validação.
+- Analisar BOLA/BFLA e negações sem efeito.
+- Ler handlers HTTP e definir contratos de erro.
+- Propor testes HTTP com autorização por objeto.
 
-**Sem acesso à branch atual:** esta aula não confirma nomes de handlers, claims OIDC, roles, rotas ou implementações existentes. Use o commit do clone para investigar o projeto real. Documentação planejada e funcionalidade implementada são coisas diferentes.
+**Entrega verificável:** Revisão de endpoint. Demonstra controle de função e objeto com testes negativos.
 
-## 1. Por que segurança de API é arquitetura, e não um `if` no handler?
+## Como começar pelo código real
 
-O servidor recebe dados que **não devem ser confiados** simplesmente por estarem em JSON, cabeçalhos ou parâmetros de URL. Em gerenciamento de endpoints, essa distinção é especialmente importante: um endpoint de leitura de inventário não equivale a um endpoint que altera configuração, cria job ou autoriza operações remotas.
-
-```mermaid
-flowchart TD
-    A[Requisição HTTP] --> B{Método e rota reconhecidos?}
-    B -- Não --> C[404 ou 405]
-    B -- Sim --> D{Identidade comprovada?}
-    D -- Não --> E[401]
-    D -- Sim --> F{Pode executar esta função?}
-    F -- Não --> G[403]
-    F -- Sim --> H{Pode atuar neste objeto?}
-    H -- Não --> I[403 ou 404 conforme contrato]
-    H -- Sim --> J{Entrada válida?}
-    J -- Não --> K[400, 413 ou 415]
-    J -- Sim --> L[Executa caso de uso]
-    L --> M{Persistência concluída?}
-    M -- Não --> N[Resposta controlada e auditoria]
-    M -- Sim --> O[204 sem corpo]
-```
-
-**Este é um fluxo didático**, não uma afirmação da ordem exata de middlewares do servidor real. Alguns projetos validam aspectos sintáticos antes da autenticação. A política de exposição de informações e efeitos colaterais deve ser analisada no contrato existente.
-
-### Autenticação, autorização e escopo
-
-- **Autenticação (AuthN):** determina *quem* está solicitando, por meio de sessão, token ou outro mecanismo verificado pelo servidor.
-- **Autorização funcional (AuthZ):** determina *o que* esse sujeito pode fazer (`viewer` não altera informações).
-- **Autorização por objeto:** determina *sobre qual dispositivo* pode atuar, mesmo possuindo a função de operador.
-- **Validação de entrada:** verifica formato e regras dos dados recebidos; não substitui nenhuma das etapas anteriores.
-
-**Exemplo importante:** validar que alguém é `operator` não basta para permitir alterações em *qualquer* equipamento. Todo identificador de objeto enviado pelo cliente precisa passar pela política adequada.
-
-Fontes recomendadas: [OWASP API1:2023 — BOLA](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/), [OWASP API5:2023 — autorização funcional](https://api-security.owasp.org/editions/2023/en/0xa5-broken-function-level-authorization/).
-
-## 2. Conheça o contrato fictício do laboratório
-
-**Operação:** definir uma etiqueta textual de um dispositivo, sem provocar ações na estação.
-
-```http
-POST /v1/lab/tenants/tenant-a/devices/pc-01/labels
-Authorization: Bearer operator-a
-Content-Type: application/json
-
-{"label":"Sala 10"}
-```
-
-**Atenção:** `operator-a` é um token *falso*, reconhecido apenas pelo autenticador simulado. Este contrato não usa o login real do patchd, nem deve ser publicado como rota operacional.
-
-**Política didática:** um `operator` ou `admin` autenticado pode alterar a etiqueta de equipamento **no próprio tenant**. Um `viewer` não pode alterar. Um operador de outro tenant deve ser negado. O laboratório tem um `fakeStore`; a verificação real de que o dispositivo pertence ao tenant teria de ocorrer na camada de dados — não confiar somente no caminho da URL.
-
-| Situação | HTTP | Motivo |
-| --- | ---: | --- |
-| Operador válido, escopo correto, dados válidos | `204` | Operação concluída sem corpo |
-| Sem token ou token inválido | `401` | Não autenticado |
-| `viewer` tenta editar | `403` | Sem permissão funcional |
-| Operador de outro tenant | `403` | Sem permissão sobre o escopo |
-| JSON malformado, campo desconhecido ou ID inválido | `400` | Entrada rejeitada |
-| Corpo ultrapassa 1.024 bytes | `413` | Limite do laboratório |
-| `Content-Type` incompatível | `415` | Tipo de conteúdo não suportado |
-| Falha simulada de persistência | `503` | Dependência indisponível, resposta sem detalhes internos |
-| Método HTTP não aceito | `405` | Operação disponível apenas por POST |
-
-A escolha de `403` para outro tenant é **uma decisão do exemplo**. Algumas APIs respondem `404` para não revelar a existência do objeto. O importante é definir um contrato consistente e testá-lo.
-
-## 3. Preparar e executar o laboratório
-
-Na distribuição deste módulo, abra a pasta `laboratorio-pleno-02/`. Ela contém:
-
-```text
-laboratorio-pleno-02/
-├── go.mod
-├── api.go
-├── api_test.go
-└── README.md
-```
-
-**Pré-requisitos:** Go 1.23 ou superior; nenhuma dependência externa. O exemplo é executado *sem banco, sem servidor e sem equipamentos reais*.
-
-```bash
-cd laboratorio-pleno-02
-go version
-go test -v ./...
-go vet ./...
-go test -cover ./...
-```
-
-Para executar também o detector de concorrência, se a máquina o suportar:
-
-```bash
-go test -race ./...
-```
-
-**Como interpretar:** `PASS` indica que o conjunto de cenários executado passou; não comprova que o sistema de produção está seguro. Cobertura mede linhas/instruções exercitadas, não qualidade nem suficiência da política de segurança.
-
-## 4. Ler o código com uma sequência de perguntas
-
-Abra `api.go` e acompanhe:
-
-1. `API.Handler()` registra o método e o padrão da rota no `http.ServeMux`.
-2. `setLabel()` exige um cabeçalho `Authorization: Bearer ...` não ambíguo.
-3. `Authenticator.Authenticate()` retorna um **Principal** para o código confiar. No laboratório o autenticador é simulado, nos testes.
-4. O handler verifica a função e o escopo. Não aceita `user_id`, `role` ou `tenant` vindos do corpo para definir quem é o solicitante.
-5. Os identificadores passam por validação de formato.
-6. O `Content-Type` é interpretado por `mime.ParseMediaType`; o corpo é limitado usando `http.MaxBytesReader`.
-7. `json.Decoder.DisallowUnknownFields()` rejeita propriedades extras. Uma segunda leitura impede concatenação de documentos JSON.
-8. A etiqueta é validada antes da gravação.
-9. O repositório simulado (`LabelStore`) é a fronteira de persistência. Não é um banco real.
-10. Em sucesso, retorna `204`; em erro, respostas padronizadas e sem mensagens internas de exceção.
-
-### Exemplo — dependências explicitadas
-
-```go
-type Authenticator interface {
-    Authenticate(ctx context.Context, token string) (Principal, error)
-}
-
-type LabelStore interface {
-    SaveLabel(ctx context.Context, tenantID, deviceID, label string) error
-}
-```
-
-Por que isso ajuda? O handler pode ser testado substituindo autenticação e persistência por implementações falsas, sem acessar servidor de identidade, banco ou rede.
-
-**Atenção de segurança:** o laboratório não fornece prova criptográfica de identidade, controle de rate-limit, vínculo verificado entre dispositivo e tenant, auditoria persistente nem TLS. Essa separação é proposital para aprendizagem. **Nunca reutilize o autenticador falso em produção.**
-
-## 5. Entender os testes negativos
-
-Em `api_test.go`, localize `TestSetLabelHTTP`. A tabela organiza 21 cenários, entre eles:
-
-- `401` sem token, inválido ou duplicado;
-- `403` para perfil de leitura, operador de outro tenant ou administrador fora do escopo;
-- `400` para dados malformados, IDs inesperados, etiqueta inválida, campos desconhecidos e JSON concatenado;
-- `413` para corpo grande e `415` para mídia errada;
-- `503` para falha da persistência simulada;
-- `405` para método não suportado;
-- `204` para operações autorizadas.
-
-Há ainda `TestDependenciasAusentes`, um teste independente. Para **cada cenário de negação**, os testes conferem se `SaveLabel` deixou de ser chamado. Para falhas de persistência, conferem que detalhes internos não são devolvidos ao cliente.
-
-**Ponto de reflexão:** testar apenas o HTTP `403` sem verificar ausência de gravação seria insuficiente, pois o serviço poderia modificar dados e só depois retornar erro.
-
-### Laboratório orientado (pequena mudança de código)
-
-Adicione um caso para etiqueta com **65 caracteres**: a regra atual admite até 64 caracteres Unicode. Execute o teste, registre o resultado e explique por que contar caracteres é diferente de contar bytes UTF-8. Depois crie um cenário que use **64 caracteres Unicode válidos** e confirme o comportamento da validação.
-
-**Não altere** o limite apenas para fazer o teste passar. Se o contrato mudar, atualize primeiro o requisito, depois o código e os testes correspondentes.
-
-## 6. Comparar o laboratório com a API real do patchd
-
-A partir do clone do repositório principal, registre a versão analisada:
+Primeiro, identifique a revisão. Assim dois desenvolvedores conseguem discutir o **mesmo comportamento**, e não arquivos de commits diferentes:
 
 ```bash
 git status --short
 git rev-parse --verify HEAD
-git ls-files '*_test.go' 'docs/*.md' | head -80
+git ls-files 'cmd/**' 'internal/**' 'docs/**' '*_test.go' | head -100
 ```
 
-Encontre as rotas e componentes relacionados, sem supor nome de pacote:
+Para descobrir implementações e testes, prefira `git grep` a nomes presumidos de pacotes. Anote **caminho, função, chamada e teste** para cada afirmação. `grep` sem resultado significa apenas que aquele padrão não apareceu; talvez o projeto use outro nome ou outra organização.
+
+Documentos de partida (verifique sua existência e atualização no clone): [README](https://github.com/tasantiago/patchd/blob/main/README.md), [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md), [segurança](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md), [fontes de verdade](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md) e [rotas](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md).
+
+## 1. A diferença que determina a segurança de uma API
+
+**Autenticação** responde “quem é o principal?”. **Autorização** responde “ele pode executar *esta ação sobre este objeto*?”. **Validação** responde “os dados fazem sentido?”. **Persistência** responde “o efeito foi registrado?”. Essas etapas são relacionadas, mas nenhuma substitui a outra.
+
+Exemplo: um operador devidamente autenticado tenta alterar o rótulo de uma estação que pertence a outro escopo administrativo. Sua sessão é válida, portanto o problema não é autenticação. A operação pode ser negada por autorização mesmo que o JSON esteja correto.
+
+| Caso | Resposta tipicamente apropriada | Justificativa |
+| --- | --- | --- |
+| Sem credenciais válidas | 401 | Principal não autenticado; política de autenticação aplicável |
+| Autenticado, sem permissão | 403 | Identidade conhecida, ação não permitida |
+| Objeto que não deve ser revelado | 404 pode ser deliberado | Evita revelar existência, se contrato definir assim |
+| JSON inválido | 400 | Requisição malformada |
+| Campos válidos semanticamente contraditórios | 422 pode ser utilizado | Verificar convenção do projeto |
+| Conflito de revisão/versão | 409 pode ser utilizado | Atualização concorrente; verificar contrato |
+| Falha interna de banco | 500/503 conforme contrato | Não incluir SQL nem segredos na resposta |
+
+**Atenção:** códigos da tabela são referências de desenho, não mapeamento confirmado de nenhum endpoint do `patchd`.
+
+## 2. Rastreando uma rota no código real
 
 ```bash
-git grep -n 'HandleFunc\|Handle(\|ServeMux\|httptest' -- '*.go' || true
-git grep -n -i 'oauth\|oidc\|auth\|rbac\|permission' -- '*.go' docs || true
-git grep -n -i 'agent\|job\|inventory' -- docs/rotas.md docs/requisitos.md || true
+git grep -n -E 'HandleFunc|Handle\(|ServeMux|Router|Methods|POST|GET' -- '*.go' | head -100
+git grep -n -i -E 'auth|oidc|token|principal|permission|scope' -- '*.go' | head -120
+git grep -n -E 'httptest|NewRequest|ResponseRecorder' -- '*_test.go' | head -100
 ```
 
-> `docs/rotas.md` e outros arquivos podem ter mudado de nome ou não existir na branch analisada. Nesse caso, registre a ausência e pesquise os arquivos existentes, sem criar caminhos fictícios no seu relatório.
+**Passo 1:** encontre o registro do endpoint. **Passo 2:** acompanhe middlewares em ordem real. **Passo 3:** identifique quem colocou uma identidade validada no contexto. **Passo 4:** localize como o ID do objeto é consultado e comparado com o escopo permitido. **Passo 5:** encontre a regra de aplicação e o repositório. **Passo 6:** confirme o comportamento com testes. Anote onde as permissões são configuradas e onde são impostas; uma permissão no menu da UI não substitui a validação do servidor.
 
-Escolha **uma rota de leitura, preferencialmente sem efeito colateral**, e preencha o formulário em `modelos-pleno-02/modelo-revisao-rota.md`. O trabalho aqui é **análise**, não refatoração automática. Responda:
+## 3. Pipeline seguro para uma operação de escrita
 
-- Onde a rota é registrada? Qual função executa o handler?
-- Qual identidade o servidor valida? Onde a autorização acontece?
-- Há decisão por função e por objeto? Como a consulta limita o acesso aos recursos?
-- Como o JSON é interpretado e como tamanho, tempo e estrutura são restringidos?
-- Qual o contrato de resposta? Os erros expõem detalhes técnicos ou credenciais?
-- Existe teste para ausência de acesso, recurso externo ao escopo e dados inválidos?
-- Como a observabilidade preserva o contexto sem gravar tokens ou inventário sensível?
+```mermaid
+flowchart TD
+  A[Requisição HTTP] --> B{Método e tamanho permitidos?}
+  B -->|Não| X[Erro sem efeito]
+  B -->|Sim| C{Credenciais autenticadas?}
+  C -->|Não| U[401]
+  C -->|Sim| D[Decodificar e validar JSON]
+  D -->|Inválido| V[400 ou 422 pelo contrato]
+  D -->|Válido| E{Permissão sobre alvo?}
+  E -->|Não| F[403 ou 404 deliberado]
+  E -->|Sim| G[Executar caso de uso]
+  G --> H{Commit comprovado?}
+  H -->|Não| I[Erro controlado; sem falso sucesso]
+  H -->|Sim| J[Resposta de sucesso]
+```
 
-O `patchd` tem contextos de segurança distintos para agentes, usuários administrativos e componentes internos. **Não misture essas identidades ou reutilize um mecanismo de autorização indiscriminadamente.** Confirme a separação no código.
+A ordem exata de validação pode variar, mas a aplicação **nunca** deve executar efeitos antes de terminar os controles necessários. Autorização baseada apenas no `device_id` do corpo é insegura porque o cliente controla esse campo.
 
-## 7. Checklist de revisão antes de propor PR
+## 4. Código comentado: injeção de identidade e autorização
 
-- [ ] A rota e o seu contrato são encontrados no commit analisado.
-- [ ] O solicitante é autenticado por um mecanismo confiável, não por um campo de JSON.
-- [ ] Há distinção entre perfil e escopo do recurso (autorização por objeto).
-- [ ] Toda negativa ocorre **antes** dos efeitos colaterais.
-- [ ] Entradas são limitadas e rejeitadas quando inválidas.
-- [ ] Respostas de erro são estáveis e não vazam segredos.
-- [ ] Há testes para sucesso, falta de autenticação, falta de autorização, objeto fora do escopo, entrada inválida e indisponibilidade.
-- [ ] A documentação de contratos é atualizada caso a interface mude.
-- [ ] Nenhum token real ou dado de infraestrutura foi incluído nos testes/PR.
-- [ ] Mudanças em permissões, emissão de jobs ou operações privilegiadas são submetidas à revisão específica de segurança.
+Este exemplo de `net/http` é **didático e intencionalmente incompleto**: o autenticador é uma interface injetada; ele não ensina a fabricar tokens, não valida JWTs sozinho e não se conecta ao Keycloak.
 
-## 8. Critérios de avaliação — pleno
+```go
+type Principal struct {
+    Subject string
+    Scopes  map[string]bool
+}
 
-| Critério | O que o avaliador procura |
-| --- | --- |
-| **Desenho do contrato** | Especifica campos, tipo, status, consequências e erros sem ambiguidade |
-| **Segurança funcional** | Identifica AuthN, AuthZ, escopo do objeto e rejeição prévia a efeitos |
-| **Engenharia de Go** | Usa interfaces pequenas, `context.Context`, `net/http`, `encoding/json` e testes em tabela de forma coerente |
-| **Validação demonstrada** | Anexa comandos e saída dos testes; diferencia o que executou do que não executou |
-| **Leitura do patchd** | Registra commit, arquivo e função real; evita afirmar detalhes não verificados |
-| **Prontidão para revisão** | Propõe escopo pequeno, risco, rollback e documentação relacionada |
+type Authenticator interface {
+    Authenticate(r *http.Request) (Principal, error)
+}
 
-**Conclusão:** o desenvolvedor apresenta o relatório e uma demonstração local. O mantenedor confirma o resultado; finalizar a aula não concede permissão de deploy ou modificação de jobs.
+type LabelService interface {
+    SetLabel(ctx context.Context, principal Principal, deviceID, label string) error
+}
 
-## 9. Limites e referências
+type Handler struct {
+    Auth Authenticator
+    Labels LabelService
+}
 
-O laboratório é intencionalmente isolado. Ele **não** implementa autenticação OIDC/JWT, nem prova associação entre registro do dispositivo e tenant no banco. Em um produto real, esses controles exigem integração com o provedor de identidade, a camada de persistência e políticas de acesso verificáveis.
+func (h Handler) UpdateLabel(w http.ResponseWriter, r *http.Request) {
+    if r.Method != http.MethodPatch {
+        http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+        return
+    }
+    p, err := h.Auth.Authenticate(r)
+    if err != nil {
+        http.Error(w, "autenticação necessária", http.StatusUnauthorized)
+        return
+    }
+    if !p.Scopes["devices:write"] {
+        http.Error(w, "acesso negado", http.StatusForbidden)
+        return
+    }
+    r.Body = http.MaxBytesReader(w, r.Body, 4096) // limite ilustrativo
+    var body struct {
+        DeviceID string `json:"device_id"`
+        Label    string `json:"label"`
+    }
+    dec := json.NewDecoder(r.Body)
+    dec.DisallowUnknownFields()
+    if err := dec.Decode(&body); err != nil {
+        http.Error(w, "JSON inválido", http.StatusBadRequest)
+        return
+    }
+    if err := dec.Decode(new(any)); err != io.EOF {
+        http.Error(w, "JSON excedente", http.StatusBadRequest)
+        return
+    }
+    if body.DeviceID == "" || strings.TrimSpace(body.Label) == "" {
+        http.Error(w, "campos obrigatórios", http.StatusBadRequest)
+        return
+    }
+    if err := h.Labels.SetLabel(r.Context(), p, body.DeviceID, body.Label); err != nil {
+        http.Error(w, "operação não concluída", http.StatusInternalServerError)
+        return
+    }
+    w.WriteHeader(http.StatusNoContent)
+}
+```
 
-Fontes externas para estudo:
+**Linha por linha do risco:** verificar `Scopes` é necessário, mas **não suficiente**. A camada `LabelService.SetLabel` ainda deve verificar se `p.Subject` pode alterar o `DeviceID` específico, preferencialmente consultando o objeto com escopo incorporado na operação transacional. O código omite métricas, rate limiting e distinção de erros para manter o foco; a versão real exigiria essas decisões. Os imports necessários seriam `context`, `encoding/json`, `io`, `net/http` e `strings`.
 
-- [Go `net/http`](https://pkg.go.dev/net/http)
-- [Go `net/http/httptest`](https://pkg.go.dev/net/http/httptest)
-- [Go `encoding/json`](https://pkg.go.dev/encoding/json)
-- [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
+**Limite de corpo:** 4.096 bytes é um número ilustrativo, não parâmetro de produção. Um corpo fora do limite deve produzir erro controlado e observável; defina a política a partir de risco, tipo de endpoint e testes de desempenho.
 
-**Referências internas:** [Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento), [Servidor, API e banco](https://github.com/tasantiago/patchd/wiki/Servidor-API-e-banco) e o repositório principal (`docs/requisitos.md`, `docs/seguranca.md`, `docs/rotas.md`, se disponíveis no commit analisado).
+## 5. BOLA e BFLA: duas falhas diferentes
 
-**Próximo módulo:** PostgreSQL, transações, migrations e concorrência: conectar autorização por objeto à consulta real, impedir alteração cruzada de registros e preservar consistência em falhas.
+**BOLA (Broken Object Level Authorization):** o usuário A pode editar o rótulo de um equipamento de B trocando apenas o ID do objeto. **BFLA (Broken Function Level Authorization):** um usuário com papel de leitura consegue chamar manualmente a rota de edição. São falhas distintas e precisam de casos de teste distintos.
+
+| Teste | Principal | Alvo | Resultado esperado |
+| --- | --- | --- | --- |
+| Escrita autorizada | Editor do escopo X | Equipamento em X | Sucesso após validação |
+| Função proibida | Leitor de X | Equipamento em X | Negado |
+| Objeto fora do escopo | Editor de X | Equipamento em Y | Negado sem efeitos |
+| Sem credenciais | Nenhum | Equipamento em X | 401 |
+| Token válido mas expirado/revogado | Conforme política | Equipamento em X | Negado |
+| Entrada malformada | Editor de X | Equipamento em X | Erro sem gravação |
+
+Mesmo que seu design use RBAC, sempre considere **autorização por objeto**. Em operações em lote, a permissão precisa ser checada sobre cada alvo, não apenas sobre o primeiro item.
+
+## 6. Autenticação de operador e de agente não é a mesma coisa
+
+O painel de administração pode usar OIDC por provedor externo, enquanto agentes precisam de um mecanismo próprio de identidade de dispositivo. Não trate tokens de usuário como identidade do computador nem reaproveite chaves privilegiadas no agente sem justificativa. Para OIDC/JWT, verifique emissor, público (`audience`), assinatura, validade, origem das chaves e regras de rotação conforme a biblioteca e o provedor escolhidos; não implemente criptografia manual para um PR rotineiro.
+
+No `patchd`, encontre primeiro quais métodos são realmente usados. Anote como rotas públicas, administrativas e de agentes são separadas e qual componente **faz** a autorização. Se a documentação e o código divergirem, registre como questão de revisão.
+
+## 7. Testes HTTP com `httptest` — método e intenção
+
+Em Go, `httptest.NewRecorder` observa status e corpo do handler, enquanto `httptest.NewRequest` cria requisição local. O teste mais importante de segurança não é apenas conferir o status: ele verifica que **nenhuma mutação ocorreu**.
+
+```go
+func TestUpdateLabelSemCredenciais(t *testing.T) {
+    // Monte Handler com autenticador falso que retorna erro.
+    // Injete serviço falso que conta quantas chamadas recebeu.
+    // Faça PATCH com um corpo válido e sem autenticação.
+    // Verifique HTTP 401 E quantidade de chamadas ao serviço == 0.
+}
+```
+
+É um roteiro de teste, e não uma função compilável tal como está. Acrescente casos para excesso de JSON, campo inesperado, ID inexistente, ID fora de escopo e falha do repositório. Execute testes do pacote real e registre versões e saída relevantes sanitizadas.
+
+## 8. Erros padronizados e observabilidade
+
+Uma resposta de erro deve ser útil ao consumidor, mas não deve expor SQL, paths internos, tokens, certificados, `Authorization` ou dumps de payload. Use um identificador de correlação não sensível, um código de erro estável e uma mensagem controlada. Registre detalhes técnicos nos logs autorizados, com dados mínimos.
+
+Exemplo ilustrativo:
+
+```json
+{"error":{"code":"forbidden_device_scope","message":"Operação não autorizada","request_id":"req-exemplo"}}
+```
+
+Se uma operação altera diversos registros, documente se é atômica ou se pode ter sucesso parcial. Evite que uma resposta `200` esconda itens negados.
+
+## 9. Atividade orientada no patchd
+
+Selecione **uma** rota de escrita de baixo risco. Trace: método → middleware → identidade → permissão por objeto → serviço → persistência → resposta. Faça uma matriz de testes que inclua sucesso, negação de função, negação de objeto, dado inválido, repetição e erro de banco. Proponha um teste faltante como primeiro PR do módulo; alteração de produção só com aprovação do mantenedor.
+
+**Aceite pleno:** o revisor consegue reproduzir o teste, constatar ausência de efeitos em uma requisição negada e relacionar a alteração ao contrato existente.
+
+## 10. Erros de desenho a observar
+
+- **Confiar na UI:** esconder um botão não protege o endpoint.
+- **Misturar sessão humana e agente:** cria escalada de privilégios.
+- **Autorizar por papel sem consultar o objeto:** abre BOLA.
+- **Usar mensagens de erro detalhadas demais:** expõe dados internos.
+- **Usar um JWT sem validar propriedades críticas:** token sintaticamente bem-formado não basta.
+- **Retornar 200 após erro de banco:** compromete a auditoria.
+
+## Leituras técnicas
+
+- [Go — HTTP](https://pkg.go.dev/net/http)
+- [Go — httptest](https://pkg.go.dev/net/http/httptest)
+- [OWASP — API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
+- [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
+
+
+
+## Oficina de revisão de endpoint — da vulnerabilidade ao teste de regressão
+
+### Caso A — Permissão de função sem permissão de objeto
+
+Uma pessoa com perfil `editor` altera o rótulo da estação X. O handler verificou `devices:write`, mas não consultou a qual unidade a estação pertence. Trocar X por Y modifica um equipamento fora do escopo. O bug não é falta de autenticação; é falta de **vincular permissão ao objeto real**.
+
+Como corrigir de forma defensável: (1) o handler obtém o principal da sessão confiável; (2) o serviço consulta o dispositivo sob uma restrição de escopo válida; (3) a operação de escrita mantém essa restrição até o commit; (4) o teste configura editor de X e equipamento de Y; (5) verifica que o armazenamento não sofreu alteração. A decisão de retornar 403 ou ocultar a existência com 404 pertence ao contrato e precisa ser consistente.
+
+### Caso B — A interface esconde botão, mas a API permite ação
+
+Não confunda UX com segurança. Um cliente pode montar a chamada HTTP sem usar a interface gráfica. Ao revisar qualquer endpoint, rode o teste diretamente no handler/roteador, simulando um principal sem o papel exigido. Se os testes só renderizam o painel, não há cobertura suficiente da autorização.
+
+### Caso C — Validação parcial e campos ignorados
+
+Em Go, `json.Decoder` pode ignorar campos não previstos se `DisallowUnknownFields` não for usado. Isso não significa que *sempre* seja errado ignorá-los; versionamento de contrato pode exigir extensibilidade. A escolha precisa ser explícita por endpoint. Para comandos privilegiados, permissividade inadvertida é especialmente perigosa.
+
+**Exemplo:** um cliente envia `{"device_id":"A","label":"X","force":true}`. Se a API ignora `force` e confirma sucesso, o cliente pode acreditar que pediu algo que o servidor não fez. Se o mesmo campo aparece no futuro com outra semântica, clientes antigos podem provocar comportamento surpreendente. Documente estratégia de campos desconhecidos por versão.
+
+### Caso D — Autorização feita antes, objeto alterado depois
+
+O serviço verifica permissão sobre o equipamento A, mas outra transação modifica seu vínculo administrativo antes da gravação. Esse é um problema de *time of check/time of use*. Dependendo da política, podem ser necessários bloqueio transacional, `UPDATE ... WHERE owner_scope = ...` ou outra condição atômica. Um teste unitário do handler sozinho não captura essa corrida; use teste de integração sobre a regra aprovada.
+
+### Caso E — A identidade vazou para logs
+
+Registrar `Authorization`, cookies ou payload completo pode expor credenciais, dados pessoais ou inventários da organização. Substitua por identificador de correlação, status, fase e categoria de erro. Faça um teste que force uma falha contendo conteúdo sensível e confirme que a resposta HTTP e os logs sanitizados não o reproduzem.
+
+## Decomposição de testes `httptest`
+
+A matriz abaixo ajuda a implementar testes com nomes precisos:
+
+| Teste sugerido | Preparação | Prova |
+| --- | --- | --- |
+| `TestUpdate_RequiresAuthentication` | Autenticador retorna erro | 401 e zero mutações |
+| `TestUpdate_RequiresFunctionPermission` | Principal sem `devices:write` | 403 e zero mutações |
+| `TestUpdate_RejectsOtherScope` | Principal editor de X e alvo Y | Negação sem mutação |
+| `TestUpdate_RejectsExtraJSON` | Campo desconhecido | Erro controlado |
+| `TestUpdate_RejectsOversizedBody` | Corpo maior que limite adotado | Sem execução de serviço |
+| `TestUpdate_RepositoryFailure` | Repositório simula falha | Sem resposta de sucesso |
+| `TestUpdate_RepeatedRequest` | Mesmo ID lógico enviado duas vezes | Sem duplicação conforme contrato |
+
+Não compare mensagens de erro humanas palavra por palavra sem motivo: elas podem mudar por tradução. Verifique códigos estáveis e semântica quando houver padrão de erro formal.
+
+## Matriz de autorização que se torna documentação viva
+
+Para cada rota sensível, registre método, recursos, papel permitido, escopo por objeto, autenticação aplicável, possíveis efeitos e testes. Uma matriz só no README envelhece; idealmente, testes de integração sinalizam quando o código passa a divergir do contrato. Uma rota nova sem cenário de negação deve ser tratada como alteração incompleta.
+
+## Perguntas de entrevista técnica para concluir
+
+**Qual é a diferença entre 401 e 403?** Falha de autenticação versus principal autenticado não autorizado, respeitando o contrato. **Por que 404 às vezes aparece em recurso proibido?** Para não revelar a existência do objeto, se a política adotar ocultação consistente. **Como comprovar negação?** Status + repositório inalterado + auditoria controlada. **Onde validar `scope`?** Próximo do caso de uso e da operação de dados que atua no objeto, não apenas em um botão nem somente em role global.
+
+
+## Autoverificação: explique sem consultar a solução
+
+1. Quais dados você consegue **comprovar no código** e quais são apenas decisões propostas?
+2. Que resultado é observado no cenário normal e no cenário de falha?
+3. Como evitar falso sucesso, execução repetida ou perda silenciosa de dados?
+4. Quais testes demonstram o requisito, inclusive quando entradas são inválidas?
+5. Quem precisa revisar uma mudança que ultrapassa a fronteira de um componente?
+
+## Como registrar a entrega para o mantenedor
+
+Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
+
+```markdown
+### Evidências
+- Commit analisado: <hash>
+- Arquivos/funções estudados: <caminho e símbolos reais>
+- Requisito relacionado: <documento e seção>
+
+### Comportamento observado
+- Fluxo normal: <explicação e evidência>
+- Falhas e limitações: <explicação e evidência>
+
+### Proposta
+- Mudança necessária: <escopo pequeno>
+- Alternativas e decisão: <opções com riscos>
+- Impacto agente/servidor/banco/API: <o que muda e o que não muda>
+
+### Verificação
+- Testes executados: <comandos, ambiente e resultados>
+- Testes não executados: <motivos>
+- Segurança, compatibilidade e rollback: <evidências>
+```
+
+> A conclusão de um módulo é uma **avaliação de aprendizagem**, não uma autorização para implantar código nem uma confirmação de que ele já passou por revisão de produção.
+
+
+**Próximo:** [Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations).

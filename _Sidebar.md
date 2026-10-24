@@ -30,9 +30,25 @@
 - [Pleno: módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)
 - [Pleno: módulo 5](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados)
 - [Pleno: módulo 6](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade)
+- [Pleno: módulo 7](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica)
 - [Contribuição / PR](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 - [Testes](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
 - [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues)
+
+**Editar o painel e o layout**
+- [Módulo de layout](https://github.com/tasantiago/patchd/wiki/Modulo-edicao-de-layout)
+- [1. Mapear a interface](https://github.com/tasantiago/patchd/wiki/Layout-01-Mapeamento-da-interface)
+- [2. Componentes e estilo](https://github.com/tasantiago/patchd/wiki/Layout-02-Componentes-e-design-visual)
+- [3. Editar uma tela](https://github.com/tasantiago/patchd/wiki/Layout-03-Fluxo-de-edicao)
+- [4. Testar e revisar](https://github.com/tasantiago/patchd/wiki/Layout-04-Qualidade-e-revisao)
+
+**Instalação e utilização**
+- [Manual do usuário](https://github.com/tasantiago/patchd/wiki/Manual-do-usuario)
+- [1. Instalação](https://github.com/tasantiago/patchd/wiki/Usuario-01-Instalacao)
+- [2. Configuração](https://github.com/tasantiago/patchd/wiki/Usuario-02-Configuracao)
+- [3. Utilização](https://github.com/tasantiago/patchd/wiki/Usuario-03-Utilizacao)
+- [4. Manutenção](https://github.com/tasantiago/patchd/wiki/Usuario-04-Manutencao)
+- [5. Diagnóstico](https://github.com/tasantiago/patchd/wiki/Usuario-05-Diagnostico)
 
 **Referência**
 - [Segurança](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento)

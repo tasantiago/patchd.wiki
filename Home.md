@@ -18,6 +18,8 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 | Entender o código | [Mapa do repositório](https://github.com/tasantiago/patchd/wiki/Mapa-do-repositorio) |
 | Fazer minha primeira contribuição | [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior), [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir) |
 | Assumir uma mudança maior | [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno) e [Testes e qualidade](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade) |
+| Editar o layout e o painel | [Módulo de edição de layout](https://github.com/tasantiago/patchd/wiki/Modulo-edicao-de-layout) |
+| Instalar, configurar ou usar o patchd | [Manual do usuário e administrador](https://github.com/tasantiago/patchd/wiki/Manual-do-usuario) |
 | Investigar problema | [Diagnóstico e depuração](https://github.com/tasantiago/patchd/wiki/Diagnostico-e-depuracao) |
 
 ## Componentes que você vai encontrar
@@ -45,7 +47,7 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md)
 - [Matriz de rotas gerada](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
-**Trilha pleno em andamento:** [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade).
+**Trilha pleno — sete módulos aprofundados:** [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica). A formação individual depende da avaliação do mantenedor.
 
 **Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
@@ -66,4 +68,15 @@ O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches**
 - [Módulo 4 — Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)
 - [Módulo 5 — Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados)
 - [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade)
+- [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica)
 - [Visão completa da trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno)
+
+**Nova edição:** [Trilha Pleno — Manual aprofundado, sete módulos revisados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno). Exemplos didáticos não representam implementação verificada.
+
+
+## Desenvolvimento da interface e operação do sistema
+
+- [Módulo de edição de layout e interface](https://github.com/tasantiago/patchd/wiki/Modulo-edicao-de-layout): localização do código, componentes, alteração visual, responsividade e revisão.
+- [Manual do usuário e administrador](https://github.com/tasantiago/patchd/wiki/Manual-do-usuario): instalação, configuração, utilização, manutenção e diagnóstico.
+
+**Importante:** comandos exatos de instalação e bibliotecas de interface devem ser confirmados na release e no checkout utilizados.

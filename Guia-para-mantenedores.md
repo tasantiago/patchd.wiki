@@ -34,3 +34,7 @@ Esta Wiki **não deve duplicar grandes trechos de docs/requisitos.md**. Prefira 
 ## Tarefa de lançamento
 
 Publicar `Home.md`, `_Sidebar.md` e demais páginas, revisar links, criar labels e duas issues com testes de pequena abrangência, e convidar uma pessoa júnior e uma plena para validar o onboarding sem assistência.
+
+## Avaliação final da Trilha Pleno
+
+Para avaliar uma entrega completa, consulte [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica). A aprovação depende de evidências reais de requisitos, testes, segurança, compatibilidade e plano de reversão; a publicação dos materiais não confere certificação.

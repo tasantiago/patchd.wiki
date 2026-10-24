@@ -1,49 +1,43 @@
-# Trilha pleno — do desenho técnico à entrega ponta a ponta
+# Trilha Pleno — Formação aprofundada para desenvolvimento do patchd
 
-**Objetivo:** preparar a pessoa desenvolvedora para assumir mudanças que atravessam agente, API, banco e comportamento operacional, com autonomia de análise e responsabilidade de revisão.
+> **Edição aprofundada de outubro de 2026.** Sete módulos reescritos para ensinar passo a passo, com estudos de caso, exemplos Go/SQL/HTTP, análises de falha, matrizes de teste, exercícios vinculados ao próprio código e critérios de revisão. **Não há laboratórios separados**.
 
-> **Pré-requisito:** trilha júnior concluída ou demonstração das competências equivalentes.  
-> **Método:** entender → localizar evidências no commit → desenhar → testar isoladamente → submeter revisão → implementar em etapas quando autorizado.  
-> **Regra:** um requisito documentado não é evidência de funcionalidade já operacional. Confira código, testes e comportamento da revisão analisada.
+## Como estudar
 
-## Sequência dos módulos
+Os comandos de busca desta edição estão escritos para **Bash, Git Bash ou WSL**; no PowerShell, adapte `grep`, `head` e `|| true`, mantendo a mesma investigação. Não execute comandos administrativos nem aponte testes para produção.
 
-| Módulo | Tema | Entrega esperada |
+1. Leia a situação-problema e explique com suas palavras o que pode dar errado.
+2. Consulte o commit do `patchd` que será usado na atividade e encontre as funções existentes.
+3. Compare o código real com o desenho **didático** apresentado na Wiki.
+4. Escreva testes/contratos/ADR e discuta mudanças de interface ou banco antes de implementá-las.
+5. Use a ficha de entrega ao fim da aula e registre o resultado de cada teste executado.
+6. Solicite revisão antes de executar qualquer ação privilegiada, de produzir uma migration ou de alterar a API pública.
+
+**Condição importante:** em 23/10/2026, a revisão remota mais recente do repositório não pôde ser consultada nesta sessão. O conteúdo baseia-se na Wiki entregue anteriormente e em documentação técnica oficial. Exemplos com `*_example`, JSON e rotas são didáticos, não cópias verificadas da implementação atual.
+
+## Módulos e entregas
+
+| Módulo | Página | Competência e entrega |
 | --- | --- | --- |
-| 1 | [Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) | Mapa de fluxo, ficha de contrato, ADR e laboratório HTTP |
-| 2 | [API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) | Contrato testado com cenários de falha e de negação |
-| 3 | [PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations) | Desenho de persistência, concorrência e plano de migration documentados |
-| 4 | [Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia) | Desenho de reconexão, reenvio seguro, offline e compatibilidade |
-| 5 | [Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados) | Fluxo idempotente, auditável e com permissões verificadas |
-| 6 | [Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade) | Fonte de verdade, contrato preservado e proposta testável por SO |
-| 7 | Entrega ponta a ponta e revisão | PR de funcionalidade completa, evidências e estratégia de reversão |
+| 1 | [Arquitetura e contratos entre componentes](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) | Mapa de chamadas e contratos — Explica o fluxo efetivamente encontrado, com riscos e decisão justificada |
+| 2 | [API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) | Revisão de endpoint — Demonstra controle de função e objeto com testes negativos |
+| 3 | [PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations) | Desenho de persistência — Comprova invariantes, concorrência e evolução segura do schema |
+| 4 | [Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia) | Plano de resiliência — Diferencia entrega, confirmação, offline e reenvio seguro |
+| 5 | [Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados) | Máquina de estados e revisão de job — Explica deduplicação, autorização, verificação e rollout |
+| 6 | [Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade) | Revisão de fonte nativa — Preserva origem e limitações, incluindo tratamento de falhas |
+| 7 | [Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica) | Pull Request completo — Relaciona mudança real a teste, segurança, compatibilidade e reversão |
 
-O módulo 7 é **planejamento pedagógico** e sua página de aula ainda não foi publicada. Não crie links para páginas inexistentes.
+## O que diferencia esta edição
 
-## A responsabilidade de uma pessoa pleno
+- **Mais explicação:** todo conceito é apresentado com problema, causa, decisão, risco e evidência.
+- **Mais exemplos:** código Go e SQL comentado na própria página, com limites explicitados.
+- **Mais segurança:** foco em identidade, objeto autorizado, jobs com validade e controle de execução repetida.
+- **Mais operacional:** comunicação com falhas, filas offline, concorrência, campanhas, migrations e rollback.
+- **Mais vínculo com a implementação:** comandos de localização, ficha de evidências e proibição de inventar nomes de função ou schema.
+- **Sem pastas extras:** apenas Markdown na Wiki, como solicitado.
 
-1. Mapear o comportamento atual e mostrar evidências.
-2. Propor contratos e decisões arquiteturais com alternativas e riscos.
-3. Antecipar falhas de rede, versões, dados antigos, concorrência e segurança.
-4. Escrever testes de sucesso **e de negação**, inclusive para regressão.
-5. Validar em ambiente isolado e registrar exatamente o que foi executado.
-6. Apresentar um PR revisável, de escopo claro e com documentação sincronizada.
+## Critérios de avanço e avaliação
 
-## Formato dos módulos atuais
+O colaborador só passa de módulo depois de apresentar a entrega descrita e receber retorno do mantenedor. O material não substitui documentação de requisitos do repositório, testes, revisão de segurança nem política de implantação.
 
-A partir do módulo 3, as atividades e exemplos são publicados **somente nas páginas da Wiki**, vinculados à análise do próprio `patchd`. Não é necessário instalar ou publicar pastas separadas de laboratórios. Os exemplos anteriores são opcionais e não fazem parte deste pacote.
-
-## Como avançar
-
-Ao concluir cada módulo, o mantenedor revisa os entregáveis e indica se a pessoa pode começar o próximo. A formação não concede, por si só, acesso a sistemas, segredos, banco operacional ou máquinas gerenciadas.
-
-## Aulas publicadas
-
-- **[Módulo 1 — Arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos)**
-- **[Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao)**
-- **[Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations)**
-- **[Módulo 4 — Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia)**
-- **[Módulo 5 — Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados)**
-- **[Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade)**
-
-Leia também [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento) e [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir).
+**Trilha anterior:** [Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior). **Referências:** [Arquitetura](https://github.com/tasantiago/patchd/wiki/Arquitetura), [Fontes por SO](https://github.com/tasantiago/patchd/wiki/Fontes-de-dados-por-SO), [Segurança](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento), [Contribuição](https://github.com/tasantiago/patchd/wiki/Como-contribuir).
