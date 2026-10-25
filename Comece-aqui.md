@@ -51,3 +51,16 @@ Escolha uma issue com escopo fechado, de preferência **documentação, testes d
 - [ ] Não alterei jobs ou operações privilegiadas sem revisão.
 
 **Depois:** [Trilha júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) ou [Trilha pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno).
+
+## Primeira atividade em 15 minutos (sem instalar nada)
+
+```bash
+git clone https://github.com/tasantiago/patchd.git
+cd patchd
+git rev-parse --short HEAD
+git ls-files 'README.md' 'docs/**' 'cmd/**' | head -50
+```
+
+**O que registrar:** commit, documentos encontrados e localização dos programas Go. Se o clone falhar por rede ou permissão, peça acesso ou use a cópia institucional aprovada; não reutilize um ZIP de procedência incerta.
+
+Depois escolha seu caminho no [Índice de exemplos práticos](https://github.com/tasantiago/patchd/wiki/Exemplos-praticos). Ele separa comandos somente de leitura, cenários didáticos e procedimentos que exigem homologação.

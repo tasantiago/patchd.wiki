@@ -114,3 +114,53 @@ Escolha uma tela real em homologação e documente:
 
 **Próxima:** [Aula 3 — Fluxo de edição](https://github.com/tasantiago/patchd/wiki/Layout-03-Fluxo-de-edicao).  
 **Referências:** [MDN — CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascading_variables/Using_CSS_custom_properties), [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
+
+## Prática guiada — estados visuais e semânticos de inventário
+
+**Exemplo didático de HTML**, independente de framework. Adapte ao template/componente real somente após localizá-lo. O servidor continua responsável por autorização.
+
+```html
+<section aria-labelledby="inventario-titulo">
+  <h2 id="inventario-titulo">Inventário de equipamentos</h2>
+  <p id="inventario-estado" role="status" aria-live="polite">
+    Coleta indisponível. Verifique a última atualização.
+  </p>
+  <button type="button">Tentar novamente</button>
+</section>
+```
+
+`role="status"` pode anunciar mudanças de estado sem roubar o foco. Não declare que há zero atualizações quando a consulta falhou. O botão só deve aparecer se existir uma operação de consulta novamente permitida pelo contrato, com tratamento de erro e limite de tentativas.
+
+### Exemplo CSS — adaptação a larguras menores
+
+```css
+/* Demonstração isolada: não substituir classes reais sem análise. */
+.tabela-inventario {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tabela-inventario table { border-collapse: collapse; width: 100%; }
+.tabela-inventario th,
+.tabela-inventario td { padding: .75rem; text-align: left; }
+.botao-acao:focus-visible {
+  outline: 3px solid #175cd3;
+  outline-offset: 2px;
+}
+@media (max-width: 48rem) {
+  .painel-filtros { display: grid; grid-template-columns: 1fr; }
+}
+```
+
+**Como conferir:** abra DevTools, simule uma largura de 375 px e faça Tab por todos os controles. Texto não deve ser cortado e o botão de ação não pode ficar inacessível. Se houver scroll horizontal na tabela, esse mecanismo deve estar perceptível e utilizável pelo teclado.
+
+### Matriz de mensagens (exemplo de produto)
+
+| Entrada | Texto adequado | Texto inadequado |
+| --- | --- | --- |
+| `loading` | "Buscando equipamentos..." | "Nenhum equipamento" |
+| `empty` com resposta válida | "Nenhum resultado para estes filtros" | "Erro no servidor" |
+| `forbidden` | "Você não tem permissão para consultar estes dados" | "Lista vazia" |
+| `error` | "Não foi possível carregar. Tente novamente" | "Tudo conforme" |
+| `unknown` | "Não há evidência suficiente" | "Atualizado" |
+
+**Fonte de avaliação de acessibilidade:** [WCAG 2.2](https://www.w3.org/TR/WCAG22/). Use contraste e foco adequados e não dependa apenas de cores para comunicar estado.

@@ -47,3 +47,16 @@ A ordem documentada de classificação é: dado sem contato recente; dados ou ca
 ## Fluxo D — campanha com anéis
 
 O servidor identifica alvos por anel, libera o piloto, observa os resultados e avança somente quando as regras permitirem. Falha em um anel deve impedir progressão silenciosa. As janelas consideram horário local e o tipo do trabalho. Para detalhes, veja [Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas).
+
+## Exemplo prático: separar recebimento, persistência e execução
+
+**Linha do tempo conceitual:** o agente envia uma coleta `c-42`; o servidor confirma persistência; o servidor autoriza um job `j-15`; o agente recebe a autorização; a execução ocorre; uma nova coleta comprova o resultado.
+
+| Evidência | O que prova | O que NÃO prova |
+| --- | --- | --- |
+| HTTP 200 do check-in | Contrato atendido para aquela requisição | Patch instalado |
+| Job marcado “recebido” | Mensagem entregue segundo o contrato | Job executado |
+| Processo retorna exit code 0 | Processo reportou sucesso | Estado final em compliance |
+| Nova coleta válida | Estado observado após a ação | Que todas as fontes de verdade concordam |
+
+Na revisão real, os nomes e códigos de estados podem ser diferentes. Localize arquivos de testes antes de documentá-los como existentes.

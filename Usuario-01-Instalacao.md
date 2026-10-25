@@ -170,3 +170,85 @@ launchctl list | grep -i patchd || true
 
 **Próximo:** [2 — Configuração inicial](https://github.com/tasantiago/patchd/wiki/Usuario-02-Configuracao).  
 **Referências:** [Documentação operacional do patchd](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md), [Documentação do Docker Compose](https://docs.docker.com/compose/), [PostgreSQL](https://www.postgresql.org/docs/).
+
+## Exemplos práticos de instalação sem assumir a release
+
+### Exemplo A — descobrir como esta revisão é instalada
+
+Na raiz da cópia local do projeto, execute **somente consultas**:
+
+```bash
+git rev-parse HEAD
+git ls-files | grep -Ei '(^|/)(deploy|install|packaging|scripts)/|compose\.ya?ml$|docker-compose\.ya?ml$|Dockerfile|\.service$|\.ps1$|\.sh$' | head -100
+git grep -n -i -e 'install' -e 'enroll' -e 'postgres' -- README.md docs 2>/dev/null | head -80
+```
+
+**Resultado esperado:** caminhos de arquivos de implantação e trechos que expliquem a versão analisada. Se não encontrar instalador, **não improvise** `go install`, `sc create` ou `systemctl enable` em máquinas de usuários; registre a lacuna e solicite uma forma de distribuição homologada.
+
+### Exemplo B — verificar um Compose, se existir e fizer parte da release
+
+```bash
+# Rode na pasta onde se encontra o arquivo Compose oficial.
+docker compose version
+docker compose config --quiet
+docker compose config --services
+```
+
+**Resultado esperado:** a validação termina sem erro e `--services` apresenta nomes reais definidos no Compose. Se aparecer `no configuration file provided`, descubra o diretório/arquivo oficial; não crie serviços inventados. Se `config` acusar variável obrigatória ausente, obtenha-a pelo processo interno de segredos; não copie valores de produção para Issue pública.
+
+`docker compose config` pode expandir segredos; por isso, preferimos `--quiet`/`--services` e **não anexamos o resultado integral da configuração** em chamados públicos. [Referência do Docker Compose](https://docs.docker.com/reference/cli/docker/compose/config/).
+
+### Exemplo C — validar DNS e TLS antes de registrar agentes
+
+```bash
+# Substitua o domínio ilustrativo pelo FQDN oficialmente implantado.
+HOST='patchd.exemplo.invalid'
+getent hosts "$HOST"                 # Linux: consulta de resolução, se getent disponível
+openssl s_client -connect "$HOST:443" -servername "$HOST" </dev/null
+```
+
+**Interpretação:** `Name or service not known` sugere problema de DNS; `connection refused` indica que a conexão TCP foi recusada; falha de certificado aponta para cadeia/nome/validade. A URL acima é **fictícia** e propositalmente não funcionará. Não resolva falhas TLS desativando verificação de certificados.
+
+### Exemplo D — verificar instalação do agente sem alterar a estação
+
+**Windows PowerShell (somente leitura):**
+
+```powershell
+# Identifique o nome REAL do serviço ou executável pela release.
+Get-CimInstance Win32_Service |
+  Where-Object { $_.Name -match 'patchd' -or $_.DisplayName -match 'patchd' } |
+  Select-Object Name, State, StartMode, PathName
+
+# Caso haja instalador assinado, confira a assinatura antes de executar:
+# Get-AuthenticodeSignature -FilePath 'CAMINHO_DO_INSTALADOR_OFICIAL.exe'
+```
+
+**Linux (somente leitura):**
+
+```bash
+systemctl list-unit-files --type=service | grep -i patchd || true
+# Se o nome oficial for encontrado:
+# systemctl status NOME_CONFIRMADO.service --no-pager
+```
+
+**macOS (somente leitura):**
+
+```bash
+pkgutil --pkgs | grep -i patchd || true
+# Para um arquivo de instalador obtido da origem oficial:
+# pkgutil --check-signature CAMINHO_DO_INSTALADOR_OFICIAL.pkg
+```
+
+**Resultado esperado:** identificação do serviço/pacote real, seu estado e sua origem. A ausência de ocorrência **não prova** que nenhum agente exista; pode haver outro nome ou outro método de implantação. Não instale agentes em massa a partir desses exemplos.
+
+### Ficha de aceite da instalação — exemplo de preenchimento
+
+| Verificação | Exemplo de registro (não é resultado real) |
+| --- | --- |
+| Release imutável | `commit: <hash de 40 caracteres>` |
+| Serviço servidor | `ativo; nome confirmado no compose/systemd` |
+| Banco | `conexão autenticada com conta de menor privilégio` |
+| HTTPS | `DNS correto; cadeia confiável; nome compatível` |
+| Agente piloto | `instalado em VM de homologação` |
+| Envio de inventário | `primeira coleta recebida e identificada` |
+| Segurança | `token não aparece em logs; ações remotas desabilitadas durante validação` |

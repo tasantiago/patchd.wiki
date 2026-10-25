@@ -271,3 +271,12 @@ No [Módulo 4 — Testes e qualidade de código](https://github.com/tasantiago/p
 - [Go — A Tour of Go](https://go.dev/tour/)
 - [Go — Effective Go](https://go.dev/doc/effective_go)
 - [Go — Review Comments](https://go.dev/wiki/CodeReviewComments)
+
+## Exemplo prático adicional — rastrear uma função real
+
+```bash
+git grep -n -i -e 'checkin' -e 'check-in' -- '*.go' docs
+git grep -n 'func ' -- 'cmd/*.go' 'cmd/**/*.go'
+```
+
+Abra um símbolo encontrado e identifique **entrada → validação → chamada → resultado → teste**. Produza uma tabela com arquivo e linha para cada etapa, sem assumir que `checkin` é o nome utilizado na revisão. **Aceite:** outra pessoa consegue reproduzir o caminho no mesmo commit. Não é necessário executar o agente.

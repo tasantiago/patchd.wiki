@@ -119,3 +119,14 @@ Antes do próximo módulo, o colaborador deve ser capaz de responder, com suas p
 ---
 
 *Referências: [README](https://github.com/tasantiago/patchd/blob/main/README.md), [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md), [fontes de verdade](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md) e [go.mod](https://github.com/tasantiago/patchd/blob/main/go.mod). Conteúdo produzido em 23/10/2026; conferir mudanças posteriores no repositório.*
+
+## Exemplo prático adicional — desenhar o mapa do projeto
+
+Na raiz do clone:
+
+```bash
+git rev-parse --short HEAD
+git ls-files 'cmd/**' 'internal/**' 'docs/**' | head -80
+```
+
+**Exercício:** registre três caminhos reais (entrada do agente, entrada do servidor e documento de requisito), anote o papel de cada um e desenhe agente → servidor → persistência com os nomes efetivamente encontrados. **Aceite:** quem lê consegue abrir os caminhos e entender a separação de responsabilidades. Se uma pasta não existir, não a invente no mapa.

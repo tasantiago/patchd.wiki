@@ -40,3 +40,15 @@ Evidência: [teste ou log anonimizado]
 Nunca anexe `.env`, dumps de produção, credenciais, segredos, chaves, certificados privados ou logs com nomes de usuários/máquinas internos. Substitua por dados sintéticos que reproduzam o erro.
 
 Para operação real, leia [docs/operacao.md](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md); esta Wiki não autoriza comandos em produção.
+
+## Exemplo prático: problema por camada
+
+```text
+Sintoma: agente fez check-in mas o painel não atualizou o inventário.
+Possibilidade A: check-in autenticou, porém payload foi recusado.
+Possibilidade B: servidor recebeu, mas persistência falhou.
+Possibilidade C: persistência ocorreu, mas consulta usa dados antigos.
+Possibilidade D: painel recebeu dados, mas estado visual está incorreto.
+```
+
+**Como investigar:** compare horários UTC de agente, servidor, banco e navegador; utilize ID de correlação **somente se existir**; valide HTTP e camada de persistência antes de limpar/recriar registros. Um primeiro contato não prova que inventário está correto.

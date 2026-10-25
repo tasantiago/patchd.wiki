@@ -67,3 +67,33 @@ O mantenedor deve conseguir responder:
 - [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir)
 
 **Voltar:** [Índice do módulo de layout](https://github.com/tasantiago/patchd/wiki/Modulo-edicao-de-layout).
+
+## Prática de revisão — duas versões da mesma tela
+
+**Cenário fictício:** um badge “Conforme” é mostrado para um computador cuja última coleta falhou. O revisor deve impedir que `null`, `undefined` ou erro de API sejam convertidos em sucesso visual.
+
+Exemplo JavaScript **didático** de mapeamento conservador:
+
+```javascript
+function rotuloCompliance(avaliacao) {
+  if (!avaliacao || avaliacao.evidenciaValida !== true) {
+    return "Não avaliado";
+  }
+  if (avaliacao.conforme === true) return "Conforme";
+  if (avaliacao.conforme === false) return "Não conforme";
+  return "Não avaliado";
+}
+```
+
+**Teste manual:** experimente `{conforme: true, evidenciaValida: true}`, `{conforme: false, evidenciaValida: true}`, `{conforme: true, evidenciaValida: false}` e `null`. Os textos esperados são, respectivamente, **Conforme**, **Não conforme**, **Não avaliado** e **Não avaliado**. Os nomes dos campos são fictícios.
+
+### Miniroteiro de acessibilidade em 10 minutos
+
+1. Usando apenas o teclado, alcance menu, filtros, tabela e ação principal.
+2. Observe se o foco permanece visível (inclusive dentro de painéis roláveis).
+3. Amplie o navegador para 200% e confira quebra de texto e ausência de sobreposição.
+4. Verifique se “Pendente” e “Concluído” são distinguíveis **sem cor**.
+5. Faça o leitor de tela anunciar mensagem de erro e contagem de resultados, se houver ferramenta disponível.
+6. Repita com usuário sem autorização e confirme que a API bloqueia acesso.
+
+**Evidência de aceite:** commit e PR; antes/depois com dados anônimos; casos de erro, vazio e 403; riscos de regressão; resultado dos testes existentes. Não declare “acessível” apenas porque passou um teste automático.

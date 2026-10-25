@@ -61,3 +61,16 @@ Os arquivos-modelo de Issue e Pull Request entregues no pacote são sugestões p
 ## Contribuições de escopo pleno
 
 Para uma mudança que atravesse componentes, utilize o roteiro do [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica) para registrar o problema, contratos afetados, testes, segurança, compatibilidade e reversão antes de solicitar a revisão.
+
+## Exemplo prático: PR de correção documental sem misturar alterações
+
+```bash
+git status --short
+git switch -c docs/esclarece-coleta
+git grep -n -i -e 'coleta' -e 'inventario' -- docs '*.md'
+# Edite um documento já existente; depois:
+git diff --check
+git diff --name-only
+```
+
+No PR informe **problema observado**, **arquivo/linha**, **mudança**, **evidência**, **como revisar** e **escopo não alterado**. Se o comando de busca não encontrar nada, procure outra expressão e não crie uma regra a partir da ausência de resultado.

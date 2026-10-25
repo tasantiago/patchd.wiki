@@ -107,3 +107,46 @@ Evidência anonimizada: [captura sem inventário real e sem sessão]
 
 **Próximo:** [4 — Atualização, backup e manutenção](https://github.com/tasantiago/patchd/wiki/Usuario-04-Manutencao).  
 **Relacionados:** [Jobs e campanhas](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas), [Autoatendimento](https://github.com/tasantiago/patchd/wiki/Autoatendimento).
+
+## Exemplos práticos de operação
+
+### Exemplo A — interpretar quatro dispositivos de teste
+
+**Dados totalmente fictícios:**
+
+| Equipamento | Última coleta | Fonte | Avaliação observada | Decisão correta |
+| --- | --- | --- | --- | --- |
+| VM-A | Hoje, 08:10 | Coleta nativa | Conforme, com evidência válida | Pode contar como conforme neste indicador |
+| VM-B | Hoje, 08:05 | Coleta nativa | Não conforme, com evidência válida | Investigar atualização pendente |
+| VM-C | Há 17 dias | Cache antigo | Desconhecido | Não contar como conforme |
+| VM-D | Nunca | Nenhuma | Não avaliado | Diagnosticar agente e fonte |
+
+Neste conjunto, **somente dois dispositivos possuem avaliação válida e atual**, dos quais um é conforme. Portanto, a conformidade entre os avaliados seria `1 ÷ 2 × 100 = 50%`. Se o relatório adotar a frota inteira como denominador, a proporção de conformes observados seria `1 ÷ 4 × 100 = 25%` — **métricas diferentes**. A política do indicador deve definir denominador e critério de frescor, sem confundi-los.
+
+### Exemplo B — acompanhar um job sem executá-lo de novo
+
+```text
+ID da tarefa: JOB-EXEMPLO-001 (fictício)
+Dispositivo-alvo: VM-A
+Estado exibido: "Executado; verificação pendente"
+Evidência disponível: código de saída da operação
+Evidência faltante: nova coleta confirmando o estado final
+Ação do operador: aguardar reconciliação ou investigar o ciclo de confirmação
+Ação proibida: reenviar indiscriminadamente a operação
+```
+
+**Por quê?** O agente pode ter executado a ação, mas o servidor ainda não ter evidência de resultado. Um reenvio precipitado pode duplicar trabalho ou causar reinício inesperado. O contrato do job real determina o que é permitido.
+
+### Exemplo C — preparar uma consulta de inventário auditável
+
+1. Entre no painel com conta autorizada e confirme o escopo de equipamentos.
+2. Escolha um dispositivo piloto conhecido.
+3. Registre identificador, data de coleta, origem, plataforma e eventuais erros.
+4. Consulte a definição do indicador antes de classificar “conforme”.
+5. Exporte um relatório **somente se a release oferecer exportação autorizada**. Caso não exista, abra uma demanda de funcionalidade; não extraia dados por meios não previstos.
+
+**Resultado esperado:** a decisão registrada pode ser reproduzida por outra pessoa com base em dados e horários, sem depender apenas da cor de um badge.
+
+### Exemplo D — conta de usuário com escopo limitado
+
+Se uma conta visualizar um equipamento inesperado, interrompa a consulta e informe o administrador com: URL oficial, horário, identificador anonimizado do item e perfil da conta. Não faça capturas expondo dados pessoais em issues públicas. O servidor, e não apenas o menu da interface, precisa restringir o acesso.

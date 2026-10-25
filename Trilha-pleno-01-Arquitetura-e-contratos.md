@@ -317,3 +317,30 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 2 — API REST, validação e autorização](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao).
+
+## Exemplo prático adicional — rastrear um check-in ponta a ponta
+
+**Problema de trabalho:** mapear o ponto exato em que um dado enviado pelo agente é validado, persistido e devolvido ao cliente, sem pressupor a arquitetura do commit atual.
+
+```bash
+git rev-parse --short HEAD
+git grep -n -i -e 'checkin' -e 'check-in' -- '*.go' docs
+git grep -n -E 'HandleFunc|Handle\(|ServeHTTP|http\.NewRequest' -- '*.go'
+```
+
+Anote a cadeia de chamadas encontrada no código e produza uma ficha como esta:
+
+```text
+Request: método e caminho <confirmados no código>
+Entrada: arquivo/função <...>
+Autenticação: arquivo/função <...>
+Validação: campos obrigatórios <...>
+Persistência: função/repositório <...>
+Resposta: códigos HTTP <...>
+Testes: caminhos <...>
+Contrato: versão e compatibilidade <...>
+```
+
+**Falha a simular em revisão de design:** a API recebe o inventário, grava no banco e a resposta se perde. O agente repetirá o envio? A identidade da coleta é estável? O servidor preserva a última coleta válida? Escreva a resposta usando **citações para arquivos e funções reais no PR**. Se não conseguir localizar um passo, registre “não confirmado”, não complete por suposição.
+
+**Critério de aceite:** outra pessoa consegue abrir os arquivos indicados e reproduzir o trajeto descrito. O documento deixa claras as fronteiras de confiança e as operações privilegiadas.

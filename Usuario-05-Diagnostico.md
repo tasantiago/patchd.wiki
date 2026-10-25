@@ -114,3 +114,65 @@ Credenciais e dados pessoais removidos: sim / não
 Escalone antes de qualquer ação que altere certificados, permissões administrativas, banco de dados, dados de inventário histórico, remova registros, reinstale agentes em massa ou execute/reenvie jobs potencialmente destrutivos.
 
 **Referências:** [Diagnóstico para desenvolvedores](https://github.com/tasantiago/patchd/wiki/Diagnostico-e-depuracao), [Operação](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md), [Segurança](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md).
+
+## Exemplos práticos de diagnóstico em camadas
+
+### Caso A — o painel não abre
+
+**Linux/macOS, sem ignorar certificados:**
+
+```bash
+HOST='patchd.exemplo.invalid'  # Trocar por host OFICIAL
+getent hosts "$HOST"           # Linux; em macOS utilize ferramenta DNS da plataforma
+curl --head --max-time 10 "https://${HOST}/"
+```
+
+**Windows PowerShell:**
+
+```powershell
+$HostPatchd = 'patchd.exemplo.invalid' # Substituir pelo FQDN oficial
+Resolve-DnsName $HostPatchd
+Test-NetConnection $HostPatchd -Port 443
+```
+
+**Como interpretar:** sem resolução DNS → investigar DNS; TCP 443 inacessível → rota/firewall/servidor; conexão estabelecida com erro TLS → nome, validade e CA; HTTP 401/403 → servidor está respondendo, mas acesso foi negado; HTTP 503 → investigar disponibilidade do serviço e dependências. Nem todo painel usa porta 443 ou rota raiz, portanto confirme a topologia real antes de concluir.
+
+### Caso B — agente aparece, mas o inventário está desatualizado
+
+```text
+1. Registro do dispositivo existe? Sim.
+2. Último check-in: recente? Sim.
+3. Última coleta de INVENTÁRIO: recente? Não.
+4. Fonte de dados: disponível? Não confirmado.
+5. Hipótese: transporte funciona, mas a coleta ou persistência falha.
+6. Próximo passo: consultar logs de coleta e fonte nativa; não recriar identidade.
+```
+
+**Windows:** consulte o serviço real via `Get-CimInstance Win32_Service` (veja instalação). **Linux:** use `journalctl -u NOME_REAL.service --since '30 minutes ago'` somente depois de identificar a unidade. **macOS:** identifique processo/pacote por documentação da release. Jamais cole logs com tokens, endereços internos ou informações pessoais em Issue pública.
+
+### Caso C — 401, 403 e 500 não são a mesma coisa
+
+| Sintoma | Verificação inicial | Encaminhamento |
+| --- | --- | --- |
+| HTTP 401 | sessão, token, provedor de identidade | renovar autenticação pelos meios oficiais |
+| HTTP 403 | perfil, escopo, autorização por objeto | pedir revisão de permissão; não forçar URL |
+| HTTP 500 | logs de aplicação correlacionados pelo horário | abrir incidente técnico sem divulgar segredos |
+| HTTP 200 com lista vazia | filtros e corpo retornado | confirmar se é ausência de resultados, não erro mascarado |
+| Timeout em operação remota | registro de aceitação e evidência do job | consultar estado antes de reenviar |
+
+### Ficha de chamado bem preenchida (fictícia)
+
+```text
+Ambiente: homologação
+Problema: tela não carrega inventário
+Data/hora: 2026-10-25T13:20:00Z (exemplo)
+Navegador: <versão>
+Revisão servidor: <commit ou tag>
+HTTP observado: 503
+Último estado correto: <momento>
+Serviços consultados: <nomes reais>
+ID de correlação: <somente se presente; não inventar>
+Dados confidenciais removidos: sim
+Tentativas realizadas: DNS, TLS e leitura de logs
+Próximo responsável: equipe de aplicação
+```

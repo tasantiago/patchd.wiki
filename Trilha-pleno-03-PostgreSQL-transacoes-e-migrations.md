@@ -313,3 +313,34 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 4 — Comunicação agente-servidor e resiliência](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-04-Comunicacao-agente-servidor-e-resiliencia).
+
+## Exemplo prático adicional — impedir que uma coleta antiga sobrescreva a nova
+
+**Cenário de engenharia (tabela fictícia):** o banco recebeu `coletado_em=14:00` e depois chega atrasada uma mensagem com `coletado_em=13:55`. A atualização atrasada não deve substituir o estado mais recente.
+
+```sql
+-- Tabela EXEMPLO; não execute no banco real do patchd.
+CREATE TABLE inventario_exemplo (
+    device_id text PRIMARY KEY,
+    coletado_em timestamptz NOT NULL,
+    versao text NOT NULL
+);
+
+INSERT INTO inventario_exemplo (device_id, coletado_em, versao)
+VALUES ('vm-a', '2026-10-25 14:00:00+00', '1.1');
+
+-- Chega coleta mais antiga; não deve substituir:
+INSERT INTO inventario_exemplo (device_id, coletado_em, versao)
+VALUES ('vm-a', '2026-10-25 13:55:00+00', '1.0')
+ON CONFLICT (device_id) DO UPDATE SET
+    coletado_em = EXCLUDED.coletado_em,
+    versao = EXCLUDED.versao
+WHERE inventario_exemplo.coletado_em < EXCLUDED.coletado_em;
+
+SELECT device_id, coletado_em, versao FROM inventario_exemplo;
+-- Esperado: vm-a / 14:00 / 1.1
+```
+
+**Atenção:** a comparação por horário só é segura se o timestamp representar uma fonte confiável e uma ordem válida; relógios de endpoints podem estar fora de sincronia. Em um projeto real, considere sequência monotônica, geração da coleta e identidade da observação. Não transfira esse SQL para as tabelas reais sem revisar a modelagem e os índices.
+
+**Como testar:** execute em banco descartável, envie valores em ordem e fora de ordem, simule concorrência e confirme que leituras retornam a mesma versão mais recente. Documente rollback de migration e impacto sobre leitores antigos. [Transações em Go](https://go.dev/doc/database/execute-transactions).

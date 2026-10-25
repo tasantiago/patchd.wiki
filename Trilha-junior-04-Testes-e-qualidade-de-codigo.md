@@ -335,3 +335,30 @@ No [**Módulo 5 — Primeira contribuição**](https://github.com/tasantiago/pat
 - [Go: comando `go test`, `go vet` e cobertura](https://pkg.go.dev/cmd/go)
 - [Código e documentação do patchd](https://github.com/tasantiago/patchd)
 - [Testes e qualidade na Wiki](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
+
+## Exemplo prático adicional — teste simples em tabela
+
+```go
+package example
+
+import "testing"
+
+func temEvidenciaValida(fonte string, sucesso bool) bool {
+    return fonte != "" && sucesso
+}
+
+func TestTemEvidenciaValida(t *testing.T) {
+    casos := []struct { fonte string; sucesso, esperado bool }{
+        {"wua", true, true},
+        {"", true, false},
+        {"apt", false, false},
+    }
+    for _, c := range casos {
+        if obtido := temEvidenciaValida(c.fonte, c.sucesso); obtido != c.esperado {
+            t.Errorf("fonte=%q: obtido %v, esperado %v", c.fonte, obtido, c.esperado)
+        }
+    }
+}
+```
+
+Esse é um **exemplo didático**, não uma função do patchd nem regra suficiente de compliance. O desenvolvedor deve aprender a escrever caso de sucesso, falha e ausência de evidência; na aplicação real, o contrato de dados pode exigir outras verificações. Execute `go test ./...` somente na pasta/módulo Go confirmado no projeto e registre eventuais falhas anteriores à mudança.

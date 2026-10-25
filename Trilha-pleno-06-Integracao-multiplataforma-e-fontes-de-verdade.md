@@ -300,3 +300,45 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 7 — Entrega ponta a ponta e revisão técnica](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-07-Entrega-ponta-a-ponta-e-revisao-tecnica).
+
+## Exemplo prático adicional — registrar proveniência sem inventar conformidade
+
+**Registro JSON conceitual**, não um payload confirmado da API do patchd:
+
+```json
+{
+  "device_id": "vm-piloto",
+  "os": "linux",
+  "fonte": "apt",
+  "tipo_observacao": "atualizacoes_disponiveis",
+  "coletado_em_utc": "2026-10-25T12:00:00Z",
+  "status_coleta": "erro",
+  "itens": null,
+  "erro_categoria": "fonte_indisponivel"
+}
+```
+
+**Interpretação:** `itens: null` junto de `status_coleta: erro` significa **não foi possível determinar**, nunca “zero atualizações disponíveis”. Um pacote instalado não prova por si só correção de CVE: é preciso relacionar versão, fornecedor, advisory e política de avaliação.
+
+### Comandos de observação (sem instalar/atualizar)
+
+```powershell
+# Windows — PowerShell, somente leitura; não enumera atualizações pendentes.
+Get-CimInstance Win32_OperatingSystem |
+  Select-Object Caption, Version, BuildNumber
+```
+
+```bash
+# Debian/Ubuntu: inventário local de pacotes instalados, sem atualização.
+dpkg-query -W -f='${binary:Package} ${Version}\n' | head -20
+
+# Distribuições RPM: lista pacotes instalados (se RPM estiver disponível).
+rpm -qa --queryformat '%{NAME} %{VERSION}-%{RELEASE}\n' | head -20
+```
+
+```bash
+# macOS: histórico local; não confundir com lista de patches faltantes.
+system_profiler SPInstallHistoryDataType -json
+```
+
+**Resultado esperado:** inventário/histórico da fonte nativa da plataforma. Esses comandos não comprovam compliance e podem retornar dados diferentes conforme versões e políticas dos sistemas. Documente restrições, permissões e fontes efetivamente suportadas pelo agente da revisão atual.

@@ -304,3 +304,20 @@ A próxima formação é a [Trilha pleno](https://github.com/tasantiago/patchd/w
 
 
 **Próxima fase:** [Trilha pleno — Módulo 1: arquitetura e contratos](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos).
+
+## Exemplo prático adicional — primeiro PR documental verificável
+
+**Issue exemplo:** “Melhorar a explicação do comportamento de timeout na documentação de comunicação”. Primeiro comprove qual arquivo contém a orientação atual e se ela está incompleta.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c docs/explicar-timeout
+git grep -n -i 'timeout' -- docs '*.md'
+# Edite o arquivo REAL identificado, depois:
+git diff --check
+git diff --stat
+git status --short
+```
+
+Adicione somente os arquivos intencionalmente modificados e abra PR com **problema, mudança, evidência e limites**. Não altere código privilegiado na primeira contribuição. Se sua conta não tiver acesso de escrita, faça fork e ajuste o remoto antes do push conforme o fluxo oficial de contribuição.

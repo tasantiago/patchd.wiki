@@ -39,3 +39,12 @@ find cmd internal -name '*_test.go' | head -50
 Não trate nome de pasta como garantia da arquitetura. Sempre encontre a **chamada real** no código e identifique os efeitos colaterais: banco, arquivo, rede, serviço, reinício ou instalação.
 
 **Aula orientada:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go) apresenta o rastreamento do check-in, sem mudanças no código.
+
+## Exemplo prático: mapa baseado no checkout (não em nomes presumidos)
+
+```bash
+git rev-parse --short HEAD
+git ls-files | grep -E '(^|/)(cmd|internal|pkg|docs|deploy)/|(^|/)go\.mod$' | head -120
+```
+
+Classifique os arquivos retornados em cinco colunas: **entrada**, **domínio**, **persistência**, **interface**, **testes**. Marque como **não identificado** onde não houver evidência. As pastas citadas são filtros de busca, não uma declaração de que existem no commit.

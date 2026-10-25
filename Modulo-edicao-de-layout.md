@@ -67,3 +67,21 @@ Alterar [arquivos reais encontrados no repositório].
 
 **Continuar:** [Aula 1 — Mapeamento da interface](https://github.com/tasantiago/patchd/wiki/Layout-01-Mapeamento-da-interface).  
 **Referências:** [Mapa do repositório](https://github.com/tasantiago/patchd/wiki/Mapa-do-repositorio), [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento), [MDN — CSS](https://developer.mozilla.org/pt-BR/docs/Web/CSS), [W3C — WCAG](https://www.w3.org/TR/WCAG22/).
+
+## Caso prático guiado do módulo: tornar os estados do inventário compreensíveis
+
+**Situação fictícia:** uma lista exibe “Nenhum equipamento” tanto quando a API devolve zero registros quanto quando a API está indisponível. Essa ambiguidade pode induzir o operador ao erro.
+
+**Primeiro passo no patchd real:** localizar a tela na versão atual, reproduzir o problema e registrar o commit. O comportamento acima é um **estudo de caso**, não um defeito confirmado.
+
+| Etapa | Ação concreta | Evidência exigida |
+| --- | --- | --- |
+| Diagnóstico | Abrir a tela no navegador e inspecionar a resposta HTTP | Código HTTP, estado visível e captura sem informações pessoais |
+| Contrato | Identificar quais campos vêm do servidor | Caminho do handler, campo de dados e tratamento de erro |
+| Interface | Separar `loading`, `empty`, `error`, `forbidden`, `ready` | Capturas ou gravação do comportamento em cada estado |
+| Acessibilidade | Navegar sem mouse e verificar mensagens | Foco visível, rótulos e anúncio do estado |
+| Regressão | Repetir testes com dados e permissões diferentes | Registro dos testes e resultado |
+
+**Critério de aceite:** zero resultados reais gera uma mensagem de lista vazia; HTTP 403 exibe ausência de permissão; falha de rede apresenta erro recuperável; nenhum estado desconhecido vira “conforme”.
+
+Comece pelo [mapeamento](https://github.com/tasantiago/patchd/wiki/Layout-01-Mapeamento-da-interface), siga o [fluxo de edição](https://github.com/tasantiago/patchd/wiki/Layout-03-Fluxo-de-edicao) e finalize com a [revisão](https://github.com/tasantiago/patchd/wiki/Layout-04-Qualidade-e-revisao).

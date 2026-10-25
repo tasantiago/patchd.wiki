@@ -39,3 +39,17 @@ go test ./internal/api -run TestMatrizDeRotas -update
 ```
 
 Execute apenas ao introduzir alterações pertinentes e revise o diff gerado antes do PR. Confira o comando exato no arquivo atual antes de usá-lo.
+
+## Exemplo prático: revisão de uma rota que lista dispositivos
+
+**Cenário hipotético:** um operador do Grupo A altera o ID na URL para um dispositivo do Grupo B. O backend deve negar o acesso conforme a política, independentemente de o menu ocultar o dispositivo.
+
+| Teste | Resultado aceitável |
+| --- | --- |
+| Usuário sem sessão | Não recebe dados protegidos |
+| Operador A lê dispositivo A | Acesso conforme política |
+| Operador A lê dispositivo B | Negado no backend |
+| Operador A solicita job privilegiado | Negado sem autorização explícita |
+| Logs com erro de autorização | Não incluem token, senha nem chave |
+
+Documente as funções que validam identidade e escopo na revisão atual. Não experimente esse cenário contra equipamentos sem autorização. Nunca desabilite TLS, autenticação ou auditoria para “facilitar” um teste.

@@ -99,3 +99,50 @@ Quando uma máquina é retirada, substituída ou reinstalada, o registro antigo 
 
 **Próximo:** [5 — Solução de problemas](https://github.com/tasantiago/patchd/wiki/Usuario-05-Diagnostico).  
 **Referências:** [Operação do patchd](https://github.com/tasantiago/patchd/blob/main/docs/operacao.md), [PostgreSQL — Backup and Restore](https://www.postgresql.org/docs/current/backup.html).
+
+## Exemplos práticos de manutenção
+
+### Exemplo A — checklist de verificação periódica sem modificar dados
+
+Em um host de homologação que use Docker Compose **confirmado na release**:
+
+```bash
+# Executar no diretório do Compose oficial.
+docker compose ps
+docker compose logs --since 30m --tail 100
+```
+
+**Resultado esperado:** estado dos serviços e últimos eventos, sem exigir a impressão de variáveis confidenciais. Em produção, restrinja o acesso aos logs e remova segredos antes de compartilhá-los. Para uma instalação systemd, substitua pelas consultas aos serviços oficiais verificados na release.
+
+### Exemplo B — backup lógico de banco de HOMOLOGAÇÃO
+
+O exemplo usa o `pg_dump` da distribuição PostgreSQL e supõe credenciais fornecidas pelo mecanismo seguro da organização. **Não é um plano completo de backup de produção** (não cobre necessariamente WAL, PITR, arquivos externos e segredos).
+
+```bash
+# Defina PGHOST, PGPORT, PGUSER e PGDATABASE de HOMOLOGAÇÃO
+# pelo gerenciador de segredos utilizado na organização.
+pg_dump --format=custom --file=backup-hml.dump --dbname="$PGDATABASE"
+pg_restore --list backup-hml.dump | head -30
+```
+
+**O que deve acontecer:** um arquivo não vazio é criado, e a listagem mostra objetos do banco. Isso **não comprova restaurabilidade**. A validação final exige restauração em outro banco isolado, com nome e permissões aprovados:
+
+```bash
+# APENAS em banco descartável e vazio de homologação, criado previamente.
+# Substitua TESTE_RESTORE_DB pelo nome confirmado.
+pg_restore --dbname='TESTE_RESTORE_DB' --exit-on-error backup-hml.dump
+```
+
+Nunca restaure no banco operacional, nem execute `--clean` em produção com base neste exemplo. O backup pode conter dados sensíveis; use criptografia, retenção controlada e exclusão segura conforme política. [Referência do PostgreSQL para pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html).
+
+### Exemplo C — registrar pré e pós-atualização
+
+| Item | Antes | Depois | Aceite |
+| --- | --- | --- | --- |
+| Release | tag/commit antigo | tag/commit novo | igual ao aprovado |
+| Banco | versão/schema observados | versão/schema observados | migrações sem erro |
+| Agente piloto | versão e último contato | nova coleta válida | compatível |
+| Jobs pendentes | contagem registrada | contagem reconciliada | sem duplicações |
+| API | casos críticos aprovados | mesmos casos aprovados | sem quebra de contrato |
+
+**Rollback:** se a migration não for reversível, retornar o binário antigo não equivale a reverter a alteração. Documente previamente a estratégia de restauração/salvamento compatível e teste em homologação.

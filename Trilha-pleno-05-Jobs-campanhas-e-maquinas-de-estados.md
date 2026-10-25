@@ -309,3 +309,32 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 6 — Integração multiplataforma e fontes de verdade](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-06-Integracao-multiplataforma-e-fontes-de-verdade).
+
+## Exemplo prático adicional — duas entregas da mesma tarefa
+
+**Cenário fictício:** `job-123` foi disponibilizado ao agente. A rede falha; o servidor o entrega novamente. A regra é comprovar se a execução já ocorreu antes de tentar qualquer repetição.
+
+| Instante | Evento | Estado lógico a investigar |
+| --- | --- | --- |
+| T0 | Servidor autoriza job `job-123` para VM-A | Pendente |
+| T1 | Agente recebe e registra identidade estável | Recebido |
+| T2 | Agente inicia execução autorizada | Em execução |
+| T3 | Resposta de execução se perde | Incerto para o servidor |
+| T4 | Servidor tenta reentregar | Agente deve consultar deduplicação |
+| T5 | Nova evidência chega | Concluído/falhou/verificação pendente |
+
+### Como revisar uma máquina de estados
+
+```text
+Transição a analisar: ENTREGUE -> EXECUTANDO
+Pré-condições: assinatura/identidade válidas, alvo correto, dentro do prazo,
+              estado anterior válido e lock/lease definido
+Persistência: o claim do job e seu estado precisam ser consistentes
+Concorrência: dois agentes/processos não podem assumir o mesmo job
+Auditoria: registrar identidade autorizadora, horários e resultado
+Cancelamento: definir até onde o processo consegue parar com segurança
+```
+
+**Perguntas obrigatórias:** a decisão de execução acontece uma única vez? Como lidar com *lease* vencido enquanto o processo ainda roda? O cancelamento é pedido, confirmado ou efetivamente aplicado? Uma campanha avança para o próximo anel só com evidência válida?
+
+**Exercício no repositório:** encontre o tipo de job, persistência do estado e funções de entrega; faça uma matriz com transições permitidas, proibidas e reversíveis. Não realize teste de job destrutivo em estações de produção.

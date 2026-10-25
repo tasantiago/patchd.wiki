@@ -100,3 +100,46 @@ No ambiente **de homologação** ou com dados sintéticos:
 - [ ] Não compartilhei dados do ambiente real.
 
 **Próxima:** [Aula 2 — Componentes e design visual](https://github.com/tasantiago/patchd/wiki/Layout-02-Componentes-e-design-visual).
+
+## Prática guiada A — localizar uma tela sem conhecer o framework
+
+Execute no **PowerShell**, na raiz do clone, sem iniciar serviços:
+
+```powershell
+$commit = git rev-parse --short HEAD
+Write-Host "Revisão analisada: $commit"
+
+# Somente caminhos versionados, sem varredura fora do repositório.
+git ls-files | Select-String -Pattern '(^|/)(web|frontend|ui|templates|static|assets)/|package\.json$|\.html$|\.css$|\.tsx$'
+
+git grep -n -i -e 'inventario' -e 'inventory' -- '*.go' '*.html' '*.tsx' '*.jsx' '*.js'
+```
+
+**Resultado esperado:** uma lista de caminhos e, possivelmente, linhas associadas à interface. Uma busca vazia **não** significa que a tela não exista: os textos podem ser internacionalizados ou gerados por templates.
+
+**Se falhar:** confira `git status`, a pasta atual (`Get-Location`), os tipos de arquivos (`git ls-files`) e procure nomes de rotas ou chamadas HTTP. Não crie estrutura React/Vue apenas com base em exemplos desta Wiki.
+
+### Ficha preenchida — exemplo fictício
+
+```text
+Commit: 0123456 (fictício)
+Tela: Inventário > Equipamentos (nome ilustrativo)
+Entrada HTTP: /api/exemplo/equipamentos (rota ILUSTRATIVA)
+Componente: CAMINHO_A_CONFIRMAR
+Estado vazio: exibido quando a lista tem zero itens
+Estado erro: ainda não documentado
+Risco da alteração: apresentação confundir falha com lista vazia
+Próximo passo: verificar contrato HTTP e testes do componente
+```
+
+Substitua todos os campos fictícios por fatos observados no seu checkout. A ficha não é evidência do estado atual do projeto.
+
+## Prática guiada B — rastrear um texto até a origem
+
+1. Escolha um rótulo que apareça na tela real, como o título de uma coluna.
+2. Pesquise o texto por `git grep -n -F 'TEXTO_EXATO_DA_TELA'`.
+3. Se houver correspondência, abra o arquivo; veja quem o importa/chama e de onde vêm as propriedades.
+4. Se não houver, identifique os arquivos de tradução e a rota HTTP que alimenta a tela.
+5. Anote: **onde a informação nasce, onde é transformada e onde aparece**.
+
+Não inclua respostas de API com nomes de usuários, endereços ou tokens na Issue pública.

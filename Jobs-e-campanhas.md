@@ -39,3 +39,17 @@ Fonte: [RF-08 e RF-25](https://github.com/tasantiago/patchd/blob/main/docs/requi
 ## Aprofundamento para desenvolvedores plenos
 
 Consulte [Trilha pleno — Módulo 5: Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados) para exercícios de rastreabilidade, concorrência, idempotência, evidência de efeito e progressão segura de campanhas. Os modelos avançados apresentados nessa aula são didáticos e dependem de validação na revisão do código.
+
+## Exemplo prático: campanha-piloto proposta, sem disparo
+
+```text
+Campanha: PILOTO-SIMULADO (exemplo)
+Alvo: 2 VMs isoladas
+Anel 0: validação sem execução privilegiada
+Anel 1: liberação somente após evidências aprovadas
+Critérios de bloqueio: perda de contato, falha de verificação,
+  aumento de erros de instalação, ausência de rollback aprovado
+Critérios de avanço: métricas e aprovador registrados
+```
+
+Use o modelo para revisar políticas e contratos. **Não é uma configuração pronta para colar**, nem comprovação de que a release suporta todas essas opções. Operações destrutivas precisam de autorização específica, idempotência, janela e estratégia de recuperação.

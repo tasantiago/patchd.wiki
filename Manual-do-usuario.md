@@ -69,3 +69,30 @@ Os nomes e permissões de papéis acima são **perfis de referência**. Verifiqu
 - [Matriz de rotas](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
 
 **Comece aqui:** [Instalação](https://github.com/tasantiago/patchd/wiki/Usuario-01-Instalacao).
+
+## Exemplos práticos por perfil
+
+| Perfil | Comece pelo exemplo | O que poderá comprovar |
+| --- | --- | --- |
+| Administrador instalador | [Inspeção de pré-requisitos e método de instalação](https://github.com/tasantiago/patchd/wiki/Usuario-01-Instalacao#exemplos-praticos-de-instalacao-sem-assumir-a-release) | Que identificou o método real e registrou a revisão antes de instalar |
+| Administrador de segurança | [Matriz de acesso e verificação TLS](https://github.com/tasantiago/patchd/wiki/Usuario-02-Configuracao#exemplos-praticos-de-configuracao-controlada) | Que o escopo e as permissões foram testados |
+| Operador | [Leitura de um equipamento com inventário defasado](https://github.com/tasantiago/patchd/wiki/Usuario-03-Utilizacao#exemplos-praticos-de-operacao) | Que não confundiu dado ausente com conformidade |
+| Administrador de operação | [Backup lógico de homologação e inspeção de atualização](https://github.com/tasantiago/patchd/wiki/Usuario-04-Manutencao#exemplos-praticos-de-manutencao) | Que um artefato pode ser gerado e restaurado em ambiente isolado |
+| Atendimento e suporte | [Diagnóstico DNS → TLS → HTTP → agente](https://github.com/tasantiago/patchd/wiki/Usuario-05-Diagnostico#exemplos-praticos-de-diagnostico-em-camadas) | Que identificou a camada afetada antes de agir |
+
+**Regra para todos os procedimentos:** se o comando depende de uma rota, uma variável, um nome de serviço ou de um binário do patchd, primeiro verifique isso na **release realmente instalada**. Uma instrução não confirmada é marcada como exemplo, e não como comando oficial.
+
+### Como registrar uma execução (modelo preenchível)
+
+```text
+Ambiente: homologação
+Release / commit: <confirmar>
+Operação realizada: <descrever>
+Conta/perfil autorizado: <registrar sem credenciais>
+Pré-condições verificadas: <itens>
+Comando / ação: <comando sem segredos>
+Resultado esperado: <observável>
+Resultado real: <observável>
+Mensagem de erro: <se houver, anonimizada>
+Ação posterior: <encerrar, corrigir ou escalar>
+```

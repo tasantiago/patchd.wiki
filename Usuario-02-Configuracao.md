@@ -123,3 +123,47 @@ Responsável técnico e aprovação: __________________
 ```
 
 **Próximo:** [3 — Utilização do patchd](https://github.com/tasantiago/patchd/wiki/Usuario-03-Utilizacao).
+
+## Exemplos práticos de configuração controlada
+
+### Exemplo A — comprovar a diferença entre autenticação e autorização
+
+Configure os perfis **de acordo com o mecanismo real** da versão instalada e teste com contas de homologação. Os papéis abaixo são ilustrativos; não são nomes garantidos do patchd.
+
+| Conta de teste | Escopo simulado | Consultar dispositivos | Executar job | Resultado esperado |
+| --- | --- | --- | --- | --- |
+| Observador | Grupo A | Permitido no A | Negado | Leitura sem ação privilegiada |
+| Operador | Grupo A | Permitido no A | Conforme política no A | Sem acesso ao Grupo B |
+| Administrador | Grupo A+B | Conforme política | Conforme política | Ação auditada |
+| Sem login | Nenhum | Negado | Negado | HTTP 401 (quando aplicável) |
+
+**Teste guiado:** faça login como Observador, tente consultar um recurso do Grupo B, faça uma tentativa controlada de operação restrita e registre o código HTTP. O fato de um botão não aparecer não comprova a segurança: a API também deve negar a operação. Um usuário autenticado sem autorização geralmente recebe HTTP 403; confirme o contrato efetivo do serviço.
+
+### Exemplo B — inspecionar certificado TLS (somente leitura)
+
+```bash
+# FQDN de homologação fornecido pelo administrador, não pela Wiki.
+HOST='patchd.exemplo.invalid'
+openssl s_client -connect "${HOST}:443" -servername "${HOST}" </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates
+```
+
+**Resultado esperado:** emissor, nome e validade do certificado. Este comando lê o certificado servido; **não é verificação completa** da cadeia e não substitui uma requisição HTTPS validada usando a CA autorizada. Se o handshake falhar, diagnostique DNS/TCP/TLS antes de prosseguir com matrícula de agente.
+
+### Exemplo C — ficha de matrícula de um dispositivo piloto
+
+```text
+Identificador da VM: <identificador fictício>
+Agente: versão <confirmada>
+Servidor: <FQDN HTTPS homologado>
+Credencial de enrollment: <identificador; NUNCA o segredo>
+Autorização: <chamado / aprovador>
+Data/hora da matrícula: <UTC>
+Resultado: <aceito / rejeitado / pendente>
+Última coleta: <UTC ou não disponível>
+```
+
+**Critério de aceite:** o dispositivo piloto é registrado sem gerar outra identidade para a mesma VM, não recebe jobs não autorizados e consegue comunicar-se por TLS confiável. Se a inscrição repetir IDs ou gerar duplicatas, interrompa o rollout e analise antes de continuar.
+
+### Exemplo D — configurar políticas sem executar ações
+
+Comece com uma proposta documental: alvo `Grupo-Piloto`, janela `homologação`, tarefa `consulta/inventário`, modo `sem execução remota` e aprovador identificado. Confirme se a release suporta pré-visualização ou aprovação antes de criar qualquer campanha. Não pressione botões de distribuição ou atualização apenas para testar a interface.

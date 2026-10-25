@@ -34,3 +34,14 @@ Imagine uma estação cujo último contato foi há oito dias, com scan antigo re
 - Correção aplicada sem reinício quando o reboot é necessário.
 
 Fonte: [RF-21, RF-22, RF-23 e RF-27](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+
+## Exemplo prático: diferença entre “sem atualização” e “sem evidência”
+
+| Observação fictícia | Interpretar como |
+| --- | --- |
+| Fonte consultada com sucesso e retornou zero atualizações aplicáveis | “Nenhuma atualização identificada pela fonte consultada” |
+| Fonte indisponível e retorno vazio | “Não avaliado: fonte indisponível” |
+| Pacote instalado mas advisory não correlacionado | “Correção de CVE não confirmada” |
+| Dados coletados há muito tempo | “Informação defasada, requer atualização da evidência” |
+
+**Exercício:** escolha um indicador real do projeto, identifique numerador, denominador, janela de frescor e fonte de dados. Documente como tratar `unknown` antes de calcular percentuais. Nunca converta ausência de dados em conformidade.

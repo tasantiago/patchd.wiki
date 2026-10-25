@@ -8,6 +8,10 @@
 
 O patchd é um **mini-ITOM de inventário, atualizações e gestão de patches** para Windows, Linux e macOS, escrito em Go. O **agente coleta e executa; o servidor decide**.
 
+## Exemplos práticos (novo)
+
+A Wiki agora inclui atividades reproduzíveis, comandos somente de leitura, exemplos de código didáticos e roteiros de diagnóstico para layout, instalação, operação e trilhas de desenvolvimento. Consulte o [Índice de exemplos práticos](https://github.com/tasantiago/patchd/wiki/Exemplos-praticos). As demonstrações não substituem validação da release instalada.
+
 ## Quero começar
 
 | Eu quero… | Comece por… |

@@ -265,3 +265,41 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 5 — Jobs, campanhas e máquinas de estados](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-05-Jobs-campanhas-e-maquinas-de-estados).
+
+## Exemplo prático adicional — retentativa de check-in
+
+**Cenário:** uma coleta idempotente encontra 503 ou falha de conexão. Retentativa pode ser adequada **se o contrato garantir deduplicação**; isso não autoriza reenviar um job destrutivo.
+
+```go
+// Exemplo DIDÁTICO: escolha de retentativa, não cliente completo.
+package example
+
+import "net/http"
+
+func deveTentarNovamente(status int, seguroRepetir bool) bool {
+    if !seguroRepetir { return false }
+    switch status {
+    case http.StatusTooManyRequests,
+        http.StatusBadGateway,
+        http.StatusServiceUnavailable,
+        http.StatusGatewayTimeout:
+        return true
+    default:
+        return false
+    }
+}
+```
+
+O cliente real precisa respeitar `Retry-After` quando aplicável, `context.Context`, timeout por tentativa, limite de tentativas, jitter e observabilidade. Códigos HTTP isolados não provam se uma operação foi aplicada; se o servidor fez commit e a resposta se perdeu, o resultado continua incerto até reconciliação.
+
+### Cenários de revisão
+
+| Evento | Deve reenviar automaticamente? | Condição |
+| --- | --- | --- |
+| Consulta GET falhou por rede | Possivelmente | Limite, timeout e proteção contra carga |
+| Check-in com ID imutável e idempotência garantida | Possivelmente | Contrato e deduplicação efetivos |
+| Job de reinício após timeout | **Não às cegas** | Primeiro obter estado/execução anterior |
+| HTTP 401/403 | Não | Corrigir identidade ou autorização |
+| HTTP 400 por JSON inválido | Não | Corrigir payload |
+
+**Exercício:** encontre o cliente HTTP real, registre timeout, retentativa e tratamento de 401/403. Proponha testes de interrupção durante envio, depois do commit e durante a resposta. Nenhum teste deve reiniciar um endpoint real.

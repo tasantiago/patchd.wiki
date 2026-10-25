@@ -107,3 +107,52 @@ Sem alterações no significado dos estados, permissões ou jobs.
 - [ ] Mudança pequena e facilmente reversível.
 
 **Próxima:** [Aula 4 — Qualidade e revisão](https://github.com/tasantiago/patchd/wiki/Layout-04-Qualidade-e-revisao).
+
+## Prática detalhada — implementar o estado da lista sem tocar na autorização
+
+O código abaixo é um **exemplo didático em JavaScript** que mostra a transformação entre resposta HTTP e estado visual. A URL de API, o formato do retorno e os componentes não foram confirmados no projeto; não copie diretamente para produção.
+
+```javascript
+async function consultarLista(url, signal) {
+  try {
+    const resposta = await fetch(url, { signal, credentials: "same-origin" });
+    if (resposta.status === 403) return { tipo: "forbidden", itens: [] };
+    if (!resposta.ok) return { tipo: "error", itens: [] };
+
+    const dados = await resposta.json();
+    if (!Array.isArray(dados)) return { tipo: "error", itens: [] };
+    return dados.length === 0
+      ? { tipo: "empty", itens: [] }
+      : { tipo: "ready", itens: dados };
+  } catch (erro) {
+    if (erro?.name === "AbortError") return { tipo: "cancelled", itens: [] };
+    return { tipo: "error", itens: [] };
+  }
+}
+```
+
+Em uma API real, a lista pode vir dentro de um objeto (`{items: [...]}`), possuir paginação ou utilizar outro formato. **Confirme o contrato** antes de adaptar o exemplo. Uma resposta 401 deve encaminhar o fluxo de autenticação definido pelo aplicativo, não ser mascarada como lista vazia.
+
+### Roteiro de validação reproduzível
+
+1. Abra o painel de rede do navegador e filtre pela requisição associada à tela.
+2. Execute uma consulta normal. Anote o status HTTP, o campo que contém a lista e o resultado exibido.
+3. Em homologação e com autorização, teste uma consulta que retorne lista vazia de verdade.
+4. Simule falha de rede pela ferramenta de desenvolvimento e confira o estado `error`.
+5. Teste com perfil restrito e verifique o **403 do servidor** e a mensagem da interface.
+6. Confirme que a tentativa de forjar um botão ou chamar a API diretamente não contorna autorização.
+7. Faça `git diff --check` e inclua evidências dos estados no PR (com dados anonimizados).
+
+**Resultado esperado:** uma pessoa operadora consegue distinguir ausência de dados, erro técnico e ausência de permissão. A interface não altera permissões, inventário nem resultados dos jobs.
+
+### Exemplo de teste de regressão (matriz)
+
+| Caso | HTTP | Corpo | Estado esperado |
+| --- | --- | --- | --- |
+| A | 200 | `[]` | `empty` |
+| B | 200 | `[ {...} ]` | `ready` |
+| C | 403 | qualquer | `forbidden` |
+| D | 503 | indisponível | `error` |
+| E | sem resposta | timeout/conexão | `error` |
+
+O formato de corpo é ilustrativo. Configure os mocks conforme a API real e a biblioteca de testes já adotada.

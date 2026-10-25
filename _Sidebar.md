@@ -1,3 +1,7 @@
+**Exemplos e tutoriais**
+
+- [Exemplos práticos](https://github.com/tasantiago/patchd/wiki/Exemplos-praticos)
+
 **Começar**
 - [Página inicial](https://github.com/tasantiago/patchd/wiki/Home)
 - [Comece aqui](https://github.com/tasantiago/patchd/wiki/Comece-aqui)

@@ -257,3 +257,16 @@ Erro resumido (se houver): <sem segredos>
 - [Docker — WSL2 e Docker Desktop](https://docs.docker.com/desktop/features/wsl/).
 - [Go — documentação de introdução](https://go.dev/doc/tutorial/getting-started).
 - [Ambiente de desenvolvimento — versão resumida](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento).
+
+## Exemplo prático adicional — diagnóstico da instalação local
+
+```bash
+git status --short
+go version
+docker compose version
+# Se e somente se a revisão trouxer um Compose aplicável:
+docker compose config --quiet
+docker compose config --services
+```
+
+**Resultado esperado:** ferramentas identificadas e, quando houver Compose, configuração válida. `docker compose config` não inicia containers. Se `go version` não existir, instale o Go aprovado pelo projeto; se falhar a resolução de variáveis do Compose, consulte a documentação sem publicar segredos. Registre versão e commit antes de pedir ajuda.

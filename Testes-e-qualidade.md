@@ -46,3 +46,15 @@ Então: resultado esperado, mensagem/estado e ausência de efeitos não autoriza
 - [ ] Documentação versionada alterada se o contrato mudou.
 
 Falha de ambiente não deve ser escondida: informe nome do teste, pré-requisito faltante e como reproduzir.
+
+## Exemplo prático: uma sequência reproduzível para PR Go
+
+```bash
+git rev-parse --short HEAD
+git diff --check
+go version
+go test ./...
+go vet ./...
+```
+
+**Pré-condição:** executar dentro do módulo Go apropriado; em monorepos com vários `go.mod`, a raiz pode não ser um módulo. **Resultado esperado:** sem erros nos comandos; se um teste já falhava antes, registre a falha no commit base. Não “conserte” teste desativando sua asserção. Cobertura é informação complementar, não prova isolada de correção.

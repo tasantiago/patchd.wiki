@@ -305,3 +305,47 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Próximo:** [Módulo 3 — PostgreSQL, transações e migrations](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations).
+
+## Exemplo prático adicional — matriz de testes negativos de uma rota
+
+Antes de desenvolver, selecione **uma rota real e segura de leitura** do servidor e anote o handler e o middleware responsáveis. Não use endpoints de execução remota para experimentar autenticação.
+
+| Entrada de teste (homologação) | Expectativa de segurança | Evidência |
+| --- | --- | --- |
+| Sem credencial | Não divulga dados protegidos | HTTP 401/contrato real |
+| Credencial expirada | Não passa como usuário válido | Código e mensagem sem segredos |
+| Identidade válida, objeto fora do escopo | Não devolve outro grupo | Normalmente 403 ou 404, conforme contrato |
+| Filtro inesperado | Rejeita ou normaliza segundo contrato | Erro controlado, sem stack trace |
+| Página grande demais | Limita recursos da requisição | Limite validado no servidor |
+
+### Exemplo de teste Go totalmente didático
+
+```go
+package example
+
+import (
+    "net/http"
+    "net/http/httptest"
+    "testing"
+)
+
+func TestSemAutenticacao(t *testing.T) {
+    handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        if r.Header.Get("Authorization") == "" {
+            http.Error(w, "nao autenticado", http.StatusUnauthorized)
+            return
+        }
+        w.WriteHeader(http.StatusNoContent)
+    })
+    req := httptest.NewRequest(http.MethodGet, "/recurso-exemplo", nil)
+    rec := httptest.NewRecorder()
+    handler.ServeHTTP(rec, req)
+    if rec.Code != http.StatusUnauthorized {
+        t.Fatalf("esperado 401, obtido %d", rec.Code)
+    }
+}
+```
+
+Esse trecho demonstra **apenas o uso de `httptest`** e não é autenticação de produção. Um sistema real precisa de validação criptográfica, emissor, público, validade, revogação quando aplicável e regras de autorização por recurso. Use os mecanismos que o patchd efetivamente implementa.
+
+**Critério de aceite:** o PR inclui testes positivos e negativos, não expõe segredos nos retornos e comprova autorização no servidor, não somente ocultação do botão.

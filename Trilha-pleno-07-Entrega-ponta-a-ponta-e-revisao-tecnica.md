@@ -351,3 +351,44 @@ Copie para uma Issue ou PR (não é necessário criar arquivos auxiliares):
 
 
 **Encerramento:** retorne ao [índice da Trilha Pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno) e apresente as evidências de conclusão ao mantenedor.
+
+## Exemplo prático adicional — PR completo para melhorar a frescura do inventário
+
+**Issue proposta, dependente de confirmação no código:** “Exibir a data e a fonte da última coleta válida sem classificar informações ausentes como conformes”. Antes de abrir, verifique se isso já existe na release analisada.
+
+### Critérios de aceite exemplificados
+
+1. O servidor mantém data/hora com semântica explícita (UTC) e fonte da evidência, se o contrato existente comportar esses campos.
+2. A API distingue dado ausente de falha de coleta e não expõe recursos fora do escopo do solicitante.
+3. A interface representa “Não avaliado” quando não há evidência suficiente.
+4. Os testes contemplam coleta recente, coleta antiga fora de ordem, fonte ausente, 401 e 403.
+5. A mudança preserva compatibilidade com versões antigas de agente ou documenta política de transição.
+
+### Exemplo de descrição do PR
+
+```markdown
+## Problema
+A interface não evidencia a origem/frescura da observação em <tela confirmada>.
+
+## Escopo
+- Alterar <caminhos reais>
+- Adicionar testes <nomes reais>
+- Documentar semântica de campos e valores ausentes
+
+## Fora do escopo
+- Instalação de patches e execução remota
+- Mudança no modelo de autorização
+
+## Evidências
+- Commit base: <hash>
+- Testes executados: <comandos e resultados>
+- Cenários negativos: <identidades e dados simulados>
+- Capturas: <anonimizadas>
+
+## Compatibilidade e rollback
+- Agentes antigos: <resultado observado>
+- Banco: <migration e recuperação, se aplicável>
+- Plano de retorno: <confirmado>
+```
+
+**Aprovação:** não basta compilar. O mantenedor deve conferir contrato real, autorização por objeto, ausência de execução remota não pretendida, dados legados, testes e plano de reversão. Se qualquer ponto estiver indisponível, a entrega permanece bloqueada ou explicitamente condicionada.
