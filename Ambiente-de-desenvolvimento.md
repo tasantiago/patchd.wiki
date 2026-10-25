@@ -1,6 +1,6 @@
 # Ambiente de desenvolvimento
 
-> **Primeira vez no projeto?** Acompanhe o [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento), com instruções para Linux/WSL2, explicações, validações e diagnóstico de erros.
+> **Primeira vez no projeto?** A [Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) ensina primeiro o funcionamento do patchd. Esta página é uma referência complementar para preparar o ambiente técnico de desenvolvimento quando necessário.
 
 > Procedimento orientado para **laboratório**, não para implantação. A fonte oficial de comandos é o [README](https://github.com/tasantiago/patchd/blob/main/README.md) e o `docker-compose.yml` da revisão atual.
 

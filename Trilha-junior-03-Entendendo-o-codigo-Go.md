@@ -1,282 +1,176 @@
-# Trilha júnior · Módulo 3 — Entendendo o código Go
+# Trilha Júnior — Módulo 3: Inventário e fontes de dados
 
-> **Público:** desenvolvedores júnior e novos colaboradores que concluíram a preparação do ambiente.  
-> **Pré-requisito:** [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).  
-> **Objetivo:** encontrar o caminho de uma requisição no código Go, desde a entrada HTTP até a resposta, identificando autenticação, validação, regra, armazenamento e testes.  
-> **Resultado:** um mapa de rastreamento da funcionalidade, com arquivos, funções e evidências do commit analisado. **Não haverá alteração de código neste módulo.**
+> **Meta:** entender **como o patchd sabe o que existe em um equipamento** e como avaliar a qualidade das evidências.  
+> **Pré-requisito:** [Módulo 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).  
+> **Nesta aula:** observação e diagnóstico; programação é opcional.
 
-> **Limite importante da revisão:** esta aula foi preparada a partir da documentação pública examinada anteriormente e das páginas já reunidas na Wiki, **sem novo acesso ao conteúdo integral da `main` em 23/10/2026**. O endpoint `/api/v1/agent/checkin` aparece na matriz de rotas descrita por essa documentação; o aluno deve verificar nomes, localização e comportamento no **commit clonado**. Não pressupomos nomes exatos de handlers, serviços, structs ou tabelas.
+[Voltar à Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) · [Próximo: patches, compliance e jobs](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
 
-## 1. Por que rastrear antes de programar?
+## 1. Inventário não é uma lista de nomes
 
-Uma solicitação como «ajustar o check-in» parece pequena, mas pode atravessar várias camadas. Alterar uma função sem conhecer seus consumidores pode quebrar a autenticação, mudar o contrato da API ou registrar dados inconsistentes.
+Para ser útil, um inventário responde **o que**, **onde**, **quando** e **segundo qual fonte**. Pense em três tipos de dado:
 
-Neste módulo seguimos **uma requisição de check-in do agente**. A escolha é didática: temos um comportamento documentado, com fluxo verificável, sem precisar acionar instalação de software, reinício, atualização nem BIOS.
-
-```mermaid
-flowchart TD
-    A[Agente envia check-in] --> B[Servidor recebe a requisição]
-    B --> C{Identidade válida?}
-    C -- Não --> D[Resposta de erro; sem gravar estado]
-    C -- Sim --> E[Validação de dados]
-    E --> F[Regra de negócio]
-    F --> G[Persistência, quando aplicável]
-    G --> H[Resposta ao agente]
-```
-
-*Este é um fluxo conceitual para orientar a leitura. A implementação pode reunir ou separar etapas e exigir outras verificações; confirme os passos no código.*
-
-## 2. Preparação: identifique exatamente o código lido
-
-Abra o terminal **na pasta do repositório** `patchd` (no host ou no container de desenvolvimento). Execute:
-
-```bash
-git rev-parse --show-toplevel
-git rev-parse --short HEAD
-git status --short
-```
-
-**Entenda a saída:** o primeiro comando confirma a pasta; o segundo mostra o commit da investigação; o terceiro indica mudanças locais. Se houver mudanças locais, considere usar uma cópia limpa para não confundir comportamento de `main` com modificações ainda não revisadas.
-
-Confira o mapa e os requisitos antes do código:
-
-```bash
-ls cmd internal docs
-
-git grep -n -i 'check.in' -- docs
-
-git grep -n 'agent/checkin' -- docs
-```
-
-Se uma busca não retornar ocorrências, não significa que a funcionalidade inexista: o documento pode ter sido movido, renomeado ou usar outro termo. Leia [docs/rotas.md](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md), [docs/requisitos.md](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md) e o README **do seu commit**, quando existirem.
-
-**Atenção:** a matriz `docs/rotas.md` foi descrita na Wiki anterior como gerada por testes. **Não edite esse arquivo manualmente para alterar uma rota.** Localize o contrato real e sua origem.
-
-## 3. Como o Go organiza uma aplicação
-
-Go organiza código em **pacotes**. O nome da pasta ajuda a orientar, mas não substitui a leitura dos arquivos e das importações.
-
-| Conceito | O que procurar no arquivo Go | Por que importa |
+| Dado | Exemplo fictício | O que representa |
 | --- | --- | --- |
-| `package main` e `func main()` | Início de um executável | Entender como a aplicação começa e de quais componentes depende |
-| `import` | Pacotes usados por um arquivo | Encontrar chamadas que levam de uma camada à seguinte |
-| `func` | Funções e métodos | Identificar comportamento e fluxo de execução |
-| `type ... struct` | Estruturas e dependências | Descobrir dados recebidos, estados e composição de componentes |
-| `type ... interface` | Contratos entre pacotes | Entender como substituir componentes em testes sem chamar recursos reais |
-| `context.Context` | Contexto da requisição | Verificar propagação de cancelamento e prazo, quando aplicável |
-| `error` / `if err != nil` | Caminhos de falha | Entender resposta, tratamento e ausência de efeitos indevidos |
-| `*_test.go` e `TestXxx` | Testes Go | Ver como uma regra é validada |
+| Identificação do equipamento | `PC-LAB-03`, Windows 11 | Contexto do ativo, condicionado à identidade validada |
+| Software instalado | Editor X, versão `3.2` | Observação da instalação via uma fonte específica |
+| Atualizações oferecidas | Atualização Y oferecida por gerenciador | Resultado de um scan sob uma política específica |
 
-**Regra de navegação:** não leia o repositório inteiro em sequência. Comece por uma entrada conhecida e siga *chamadas e tipos realmente encontrados*.
+Uma alteração em um desses conjuntos não atualiza automaticamente os demais. O servidor ainda precisa conhecer **hora da observação**, **hora de recepção**, **fonte**, **resultado da consulta** e **limitações**.
 
-## 4. Encontre a entrada do servidor
+### Quatro palavras que o júnior precisa distinguir
 
-A primeira busca visa descobrir onde a API registra ou atende o endpoint de check-in.
+- **Instalado:** a fonte encontrou uma instalação ou versão.
+- **Disponível:** a fonte consultada encontrou uma atualização aplicável e oferecida segundo suas regras.
+- **Corrigido:** uma regra confiável relacionou evidências observadas à correção desejada.
+- **Desconhecido:** os dados necessários não existem, expiraram ou não são confiáveis; não equivale a zero pendências.
 
-```bash
-git grep -n -i 'checkin' -- '*.go'
-git grep -n -i 'check-in' -- '*.go'
-git grep -n 'agent/checkin' -- '*.go'
+## 2. Fontes de verdade variam conforme o sistema operacional
+
+Os mecanismos abaixo são famílias de fontes descritas na documentação do projeto. **Não são garantia de que cada coletor está implementado na release atual.** A prioridade das fontes deve seguir `docs/fontes-de-verdade.md`.
+
+| Plataforma | Informação instalada | Atualizações e política | Armadilha frequente |
+| --- | --- | --- | --- |
+| Windows | Registro e fontes do sistema | Windows Update Agent e configuração WSUS/Microsoft Update | Catálogo publicamente disponível não significa atualização oferecida naquela estação |
+| Ubuntu/Debian | Banco DPKG e metadados APT | Repositórios configurados, versões candidatas e advisories | Sem rede/cache inválido não equivale a “tudo atualizado” |
+| Fedora/RHEL-like | RPM | DNF, repositórios e advisories | Versão upstream isolada ignora backport da distribuição |
+| macOS | `system_profiler`, `pkgutil`, fontes do SO | `softwareupdate` e mecanismos compatíveis | Histórico de instalação não é prova única de atualização atual |
+
+[Leia a página de fontes por SO](https://github.com/tasantiago/patchd/wiki/Fontes-de-dados-por-SO) e a [fonte primária do projeto](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md).
+
+## 3. Exemplo Windows — descobrir o que o SO informa
+
+Em uma **VM de homologação autorizada**, o PowerShell pode ler alguns registros de software instalado:
+
+```powershell
+$uninstallKeys = @(
+  'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+  'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+
+Get-ItemProperty -Path $uninstallKeys -ErrorAction SilentlyContinue |
+  Where-Object { $_.DisplayName } |
+  Select-Object DisplayName, DisplayVersion, Publisher |
+  Sort-Object DisplayName
 ```
 
-Também é válido usar a busca global do VS Code (`Ctrl+Shift+F`) para `checkin` e `/api/v1/agent/checkin`. Leia os resultados: um comentário, um teste e o registro de uma rota não têm o mesmo papel.
+**Interpretação correta:** o comando fornece uma **visão parcial** do que essas chaves registram. Alguns programas não usam essas entradas; a presença e a versão podem divergir do estado efetivo; a consulta manual não é necessariamente igual ao coletor do patchd.
 
-Se não aparecer nenhum resultado, consulte os testes de rotas e os nomes dos pacotes antes de procurar por outro termo:
+**Perguntas para o desenvolvedor:** a fonte foi acessível? Havia ambas as visões do Registro? Qual o horário da consulta? O processo usado tinha permissão? Há sinais de resultados incompletos? Nunca compartilhe a lista real de softwares fora do ambiente autorizado.
 
-```bash
-git grep -n -i 'rota' -- docs '*.go'
-git grep -n 'HandleFunc\|Methods\|POST' -- '*.go'
-```
+O Windows Update Agent e o WSUS são assunto diferente do inventário de `Uninstall`: procure o que a **política de atualização da estação** permite descobrir, não apenas listas publicadas de KBs.
 
-> `git grep` retorna código de saída `1` quando não há correspondências. Isso por si só **não é um erro na aplicação**.
+## 4. Exemplo Linux — software instalado versus atualização candidata
 
-Agora abra **o arquivo encontrado no seu commit**. Registre:
-
-1. Caminho do arquivo e nome da função que recebe a requisição;
-2. Onde a rota é registrada e o método HTTP exigido;
-3. Qual componente verifica a credencial do agente;
-4. O que acontece com dados malformados;
-5. Onde é produzida a resposta HTTP.
-
-Quando um item não estiver claro, escreva **«não localizado»**, não invente a resposta.
-
-## 5. Siga as chamadas sem perder o contexto
-
-Imagine que a função de entrada chama outras funções. Para cada chamada relevante, abra a definição no editor (**Go to Definition / F12**) ou procure seu nome:
+Em uma VM Ubuntu/Debian-like de homologação:
 
 ```bash
-# Troque NOME_DA_FUNCAO por um nome real encontrado no seu checkout:
-git grep -n 'NOME_DA_FUNCAO' -- '*.go'
+# Consulta pacotes já instalados, sem instalar ou atualizar nada.
+dpkg-query -W -f='${binary:Package}\t${Version}\n' | head -30
+
+# Mostra versão instalada e candidata de UM pacote conhecido.
+apt-cache policy bash
 ```
 
-Acompanhe separadamente estas perguntas:
+- `dpkg-query` consulta a base local de pacotes.
+- `apt-cache policy` mostra versões no contexto dos metadados existentes; **não prova que esses metadados foram atualizados agora**.
+- Comparação de versões de pacotes Debian não deve usar comparação alfabética simples.
 
-### 5.1 Entrada e decodificação
+Em Fedora/RPM, exemplos de consultas somente leitura são:
 
-- Como o servidor obtém o corpo e os cabeçalhos da requisição?
-- Há limite de tamanho e validação de tipos/campos?
-- Onde são gerados códigos e mensagens HTTP?
+```bash
+rpm -q bash
+# Com DNF disponível e repositórios configurados, investigue a política de consulta antes de executar comandos que acessem a rede.
+```
 
-### 5.2 Identidade e autorização
+Essas consultas ajudam a compreender as fontes. Não substituem o coletor nem comprovam o resultado de um patch.
 
-- Como o agente é identificado?
-- Que função ou middleware rejeita um agente sem credencial válida?
-- O dado de identidade usado na regra veio de uma fonte autenticada ou só do corpo enviado pelo cliente?
+## 5. Exemplo macOS — inventário e histórico não são sinônimos
 
-**Não crie requisições com tokens reais nem tente autenticar em servidores da organização.** Ler código e testes sintéticos é suficiente para esta aula.
+Em macOS de homologação, com autorização:
 
-### 5.3 Regra de negócio
+```bash
+sw_vers
+system_profiler SPInstallHistoryDataType -json
+```
 
-- Que decisão é tomada depois da validação?
-- Há uma condição em que o servidor rejeita o check-in?
-- Existe alteração de estado de máquina, horário de último contato ou capacidade registrada? **Só marque se encontrar a escrita correspondente.**
+O primeiro comando identifica a versão do SO. O segundo consulta histórico de instalações disponível nessa fonte. **Histórico de instalação não equivale a lista atual de softwares nem a comprovação universal de correção de CVEs.** A coleta pode ser lenta ou limitada conforme permissões e sistema; confira a disponibilidade e o volume de dados antes de usá-la em escala.
 
-### 5.4 Persistência e resposta
+## 6. Modelo de uma evidência: entenda os campos
 
-- Há chamadas para banco ou repositório?
-- Algum erro de banco altera o código HTTP ou o estado da requisição?
-- O retorno indica somente recepção ou comprova outro efeito?
+O JSON abaixo é **didático e não é o contrato confirmado da API**:
 
-Aplique a distinção importante do patchd: **receber um resultado não é o mesmo que comprovar uma atualização**. Nesta aula não estamos rastreando a execução de jobs.
-
-## 6. Reconheça construções básicas do Go
-
-O trecho abaixo é **um exemplo didático fictício**, não uma transcrição do repositório:
-
-```go
-// Exemplo fictício: ilustra a propagação de erros.
-func processarEntrada(ctx context.Context, valor string) error {
-    if valor == "" {
-        return errors.New("valor obrigatório")
-    }
-
-    if err := validar(ctx, valor); err != nil {
-        return fmt.Errorf("validar entrada: %w", err)
-    }
-
-    return nil
+```json
+{
+  "device": "PC-LAB-03",
+  "kind": "installed_software",
+  "source": "windows_registry_uninstall",
+  "observed_at": "2026-10-24T13:20:00Z",
+  "received_at": "2026-10-24T13:20:08Z",
+  "collection_status": "partial",
+  "items_count": 124,
+  "warning": "fonte secundaria nao avaliada"
 }
 ```
 
-Leia linha a linha:
+**O que analisar:** `observed_at` responde quando o SO foi consultado; `received_at` informa quando o servidor recebeu; `source` indica a origem; `collection_status=partial` impede tratar o total como definitivo. Os nomes são apenas ilustrativos — a release pode adotar outros campos e valores.
 
-- `func` declara a função e seus parâmetros;
-- `context.Context` pode transportar cancelamento e prazos de operações;
-- `error` é um valor que o chamador deve tratar;
-- `if err != nil` representa o caminho de falha;
-- `%w` encapsula um erro com contexto, preservando sua causa;
-- `return nil` indica ausência de erro retornado pela função, **não** a confirmação de qualquer efeito externo.
+## 7. Caso resolvido — inventário vazio não significa máquina vazia
 
-Uma dúvida útil durante a leitura é: **se `validar` falhar, quais instruções ainda são executadas?** No exemplo, a função retorna imediatamente; o trecho seguinte não prossegue.
+**Situação fictícia:** `PC-LAB-03` aparece na lista de computadores; a área de software instalado não mostra nenhum aplicativo.
 
-Para consultar documentação local de um símbolo conhecido:
+Possíveis interpretações, a confirmar com evidências:
 
-```bash
-go doc context.Context
-go doc errors.Is
-```
+1. O agente ainda não fez coleta de software.
+2. O coletor falhou ou não tem acesso à fonte.
+3. A coleta foi feita, mas falhou o envio.
+4. O servidor recebeu e rejeitou por validação.
+5. O servidor armazenou, mas a consulta/painel está filtrada ou com problema.
+6. A consulta foi bem-sucedida e realmente retornou zero elementos para **aquela fonte**, sem provar ausência total de software.
 
-A documentação oficial de Go é a referência para semântica de linguagem: [A Tour of Go](https://go.dev/tour/), [Effective Go](https://go.dev/doc/effective_go) e [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments).
+**Investigação segura:** comparar horário do check-in, horário do inventário, registro de coleta no agente, aceitação/persistência e filtros do painel. Somente após descobrir a etapa quebrada faz sentido propor uma correção.
 
-## 7. Localize os testes do comportamento
+## 8. Caso resolvido — vulnerabilidade versus versão
 
-Antes de modificar código, descubra se a rota já é coberta por testes.
+Considere um pacote Linux instalado na versão `1.2.3-distribuicao4`. Uma fonte pública diz que a versão upstream corrigida é `1.2.4`. Sem consultar o advisory e a política da distribuição, não se pode concluir que a instalação atual está vulnerável: a distribuição pode ter aplicado correção por **backport** mantendo a versão base.
 
-```bash
-find cmd internal -type f -name '*_test.go' -print
+Por isso o patchd precisa preservar proveniência, origem do catálogo e comparador de versão compatível. Um júnior deve **registrar conflito de evidências**, não criar uma regra `versão textual menor → vulnerável`.
 
-git grep -n -i 'checkin' -- '*_test.go'
+## 9. Exemplo de quadro comparativo de evidências
 
-git grep -n 'TestMatrizDeRotas' -- '*_test.go'
-```
+| Equipamento fictício | Último check-in | Última coleta | Fonte | Interpretação permitida |
+| --- | --- | --- | --- | --- |
+| A | Hoje | Hoje | Registro consultado com sucesso | Inventário daquela fonte recente |
+| B | Hoje | 10 dias atrás | Fonte antiga | Comunicação recente, inventário possivelmente defasado |
+| C | Hoje | Hoje | Coleta falhou | Sem evidência suficiente, não “zero softwares” |
+| D | Desconhecido | Desconhecido | Não identificada | Não avaliado |
 
-A ausência do nome `TestMatrizDeRotas` no seu checkout não prova que não há testes de rotas; ele foi citado no material anterior, e pode ter mudado.
+**Não** estabeleça um limiar de dias a partir da tabela: utilize a política documentada e a release que está sendo investigada.
 
-Ao ler um teste, identifique o padrão **preparação → execução → verificação**:
+## 10. Atividade prática — mapa de coleta
 
-| Parte | Pergunta |
-| --- | --- |
-| Preparação | Qual entrada e quais dependências de laboratório são construídas? |
-| Execução | Que função ou rota é chamada? |
-| Verificação | Qual resposta, status ou efeito é esperado? |
-| Teste negativo | Uma credencial inválida ou um corpo malformado é recusado? |
-| Isolamento | O teste usa dados sintéticos ou depende de banco/serviços reais? |
-
-Se encontrar um pacote com testes realmente seguros e sem dependências externas, execute apenas os testes adequados ao ambiente:
-
-```bash
-# Substitua pelo caminho REAL do pacote exibido por `go list ./...`.
-go test ./CAMINHO/DO/PACOTE
-```
-
-**Não execute cegamente suites de integração ou testes com efeitos externos.** Primeiro leia o corpo do teste, requisitos do laboratório e configuração. Se um teste precisar de PostgreSQL ou outro serviço, use apenas a infraestrutura isolada prevista para desenvolvimento.
-
-## 8. Monte o mapa da funcionalidade (entrega do módulo)
-
-Preencha a tabela com o que encontrou **no código do seu próprio commit**:
-
-| Etapa | Arquivo e função confirmados | Evidência/observação |
-| --- | --- | --- |
-| Registro da rota | A localizar | Método e caminho HTTP |
-| Autenticação | A localizar | Critério de aceitação e rejeição |
-| Validação | A localizar | Campos, erros e limites |
-| Regra de negócio | A localizar | Decisão do servidor |
-| Persistência | A localizar ou não aplicável | Onde grava/lê; erro de banco |
-| Resposta HTTP | A localizar | Status e payload, se houver |
-| Teste(s) | A localizar | Caso positivo e negativo |
-
-Em seguida, registre um resumo em texto, sem dados sigilosos:
+Escolha **uma plataforma de homologação** (ou trabalhe exclusivamente com os exemplos fictícios), identifique uma fonte de informação e entregue:
 
 ```text
-Módulo: 3 — Rastreamento de check-in
-Commit: <saída de git rev-parse --short HEAD>
-Rota confirmada no código: <método + rota, ou não localizado>
-Entrada (arquivo/função): <localização>
-Autenticação: <arquivo/função ou não localizado>
-Validação: <arquivo/função ou não localizado>
-Persistência: <arquivo/função ou não aplicável>
-Resposta: <arquivo/função>
-Testes existentes: <arquivos e cenários ou não localizado>
-Dúvidas e riscos: <itens concretos>
+Plataforma e release do SO:
+Tipo de dado: instalado / oferecido / histórico / outro
+Fonte observada:
+Comando ou mecanismo de leitura autorizado:
+Data e hora da observação:
+Resultado: completo / parcial / erro / não confirmado
+Onde o patchd deveria receber essa informação (documentação):
+Onde aparece na release realmente inspecionada:
+Limitações e fontes ausentes:
+Conclusão que POSSO fazer:
+Conclusão que NÃO posso fazer:
 ```
 
-É aceitável não conseguir encontrar uma camada de primeira: registre a dúvida com a busca realizada. Um relatório honesto é mais útil que um diagrama aparentemente completo e incorreto.
+### Critérios de conclusão
 
-## 9. Critérios para conclusão
+- [ ] Sei identificar fonte, momento e completude de uma coleta.
+- [ ] Distingo instalado, oferecido, corrigido e desconhecido.
+- [ ] Não equiparo scan vazio a conformidade.
+- [ ] Reconheço diferenças Windows/WSUS, Debian/APT, RPM/DNF e macOS.
+- [ ] Consigo explicar por que dados aparentemente válidos podem estar defasados.
 
-- [ ] Sei dizer qual commit foi analisado.
-- [ ] Localizei a rota ou documentei por que não foi localizada.
-- [ ] Consigo explicar **entrada → autenticação → validação → regra → persistência → resposta** sem inventar funções.
-- [ ] Entendo o papel básico de `func`, `struct`, `interface`, `context.Context` e `error`.
-- [ ] Encontrei pelo menos um teste relacionado ou registrei objetivamente que a cobertura não foi localizada.
-- [ ] Entreguei um mapa com arquivos e funções reais, sem dados da infraestrutura corporativa.
-- [ ] Não executei jobs, atualizações, instalações ou acesso a servidores de produção.
-
-**O responsável pela revisão deve conferir os caminhos apontados contra o mesmo commit** antes de considerar o módulo concluído.
-
-## 10. Próximo passo
-
-No [Módulo 4 — Testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo), usaremos esse mapa para compreender um teste existente e preparar uma mudança pequena, com cenário reproduzível. O Módulo 5 será a primeira contribuição por Pull Request.
-
----
-
-### Referências
-
-- [patchd — repositório](https://github.com/tasantiago/patchd)
-- [Rotas documentadas](https://github.com/tasantiago/patchd/blob/main/docs/rotas.md)
-- [Requisitos documentados](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md)
-- [Mapa do repositório na Wiki](https://github.com/tasantiago/patchd/wiki/Mapa-do-repositorio)
-- [Fluxos principais na Wiki](https://github.com/tasantiago/patchd/wiki/Fluxos-principais)
-- [Servidor, API e banco](https://github.com/tasantiago/patchd/wiki/Servidor-API-e-banco)
-- [Go — A Tour of Go](https://go.dev/tour/)
-- [Go — Effective Go](https://go.dev/doc/effective_go)
-- [Go — Review Comments](https://go.dev/wiki/CodeReviewComments)
-
-## Exemplo prático adicional — rastrear uma função real
-
-```bash
-git grep -n -i -e 'checkin' -e 'check-in' -- '*.go' docs
-git grep -n 'func ' -- 'cmd/*.go' 'cmd/**/*.go'
-```
-
-Abra um símbolo encontrado e identifique **entrada → validação → chamada → resultado → teste**. Produza uma tabela com arquivo e linha para cada etapa, sem assumir que `checkin` é o nome utilizado na revisão. **Aceite:** outra pessoa consegue reproduzir o caminho no mesmo commit. Não é necessário executar o agente.
+**Continuação:** [Módulo 4 — Atualizações, compliance e jobs](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo).

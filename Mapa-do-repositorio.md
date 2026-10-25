@@ -38,7 +38,7 @@ find cmd internal -name '*_test.go' | head -50
 
 Não trate nome de pasta como garantia da arquitetura. Sempre encontre a **chamada real** no código e identifique os efeitos colaterais: banco, arquivo, rede, serviço, reinício ou instalação.
 
-**Aula orientada:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go) apresenta o rastreamento do check-in, sem mudanças no código.
+**Aula orientada:** [Módulo 3 — Inventário e fontes de dados](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go) explica como uma informação nasce na fonte do SO e chega ao servidor. Para rastrear código com maior profundidade, consulte a [Trilha Pleno](https://github.com/tasantiago/patchd/wiki/Trilha-pleno).
 
 ## Exemplo prático: mapa baseado no checkout (não em nomes presumidos)
 

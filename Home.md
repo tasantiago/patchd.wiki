@@ -1,4 +1,4 @@
-# patchd — Wiki de desenvolvimento
+# patchd — Wiki: sistema, operação e desenvolvimento
 
 **Bem-vindo ao projeto patchd.** Este é o ponto de entrada para quem quer entender, testar, corrigir ou ampliar o sistema. A documentação é escrita em português do Brasil, com trilhas acessíveis a pessoas desenvolvedoras de níveis júnior e pleno.
 
@@ -56,13 +56,17 @@ A Wiki agora inclui atividades reproduzíveis, comandos somente de leitura, exem
 **Próxima página:** [Comece aqui em 30 minutos](https://github.com/tasantiago/patchd/wiki/Comece-aqui).
 
 
+## Trilha Júnior reformulada — foco no produto
+
+A formação júnior agora acompanha a **jornada de um dispositivo no patchd**: instalação, comunicação, inventário, avaliação de conformidade, execução controlada e diagnóstico. Go e Git ficam em segundo plano até a primeira contribuição. [Veja o roteiro dos cinco módulos](https://github.com/tasantiago/patchd/wiki/Trilha-junior).
+
 ## Formação de colaboradores
 
-- [Trilha júnior — Módulo 1: primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
-- [Trilha júnior — Módulo 2: ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
-- [Trilha júnior — Módulo 3: entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
-- [Trilha júnior — Módulo 4: testes e qualidade de código](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
-- [Trilha júnior — Módulo 5: primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao)
+- [Trilha júnior — Módulo 1: conhecendo o patchd](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato)
+- [Trilha júnior — Módulo 2: instalação, agente e comunicação](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
+- [Trilha júnior — Módulo 3: inventário e fontes de dados](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
+- [Trilha júnior — Módulo 4: atualizações, compliance e jobs](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo)
+- [Trilha júnior — Módulo 5: diagnóstico e contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao)
 
 ### Trilha pleno
 

@@ -1,132 +1,151 @@
-# Trilha júnior · Módulo 1 — Primeiro contato com o patchd
+# Trilha Júnior — Módulo 1: Entendendo o patchd como sistema
 
-> **Público:** desenvolvedores júnior e novos colaboradores com noções de Git e programação.  
-> **Objetivo:** explicar a finalidade do sistema, reconhecer os componentes e localizar as fontes técnicas do projeto **antes de modificar código**.  
-> **Pré-requisito:** acesso de leitura ao [repositório público](https://github.com/tasantiago/patchd).  
-> **Risco operacional:** baixo — esta aula contém apenas leitura, busca e inspeção; não executar agentes contra estações reais.
+> **Público:** pessoa desenvolvedora júnior que está chegando ao projeto.  
+> **Meta:** explicar a jornada de um equipamento e o papel de cada componente antes de alterar código.  
+> **Pré-requisito:** saber navegar por arquivos e páginas da Wiki. **Não é necessário programar nesta aula.**
 
-## 1. O problema que estamos resolvendo
+[Voltar à Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) · [Próximo: agente e comunicação](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento)
 
-Em um parque com Windows, Linux e macOS, os mecanismos nativos de atualização e de inventário diferem. O `patchd` consolida evidências de inventário, atualizações pendentes, reinicialização e estado do sistema para apoiar a gestão de patches e a avaliação de conformidade.
+## 1. O problema que o patchd pretende resolver
 
-O sistema **não deve deduzir** que uma atualização foi aplicada apenas porque um comando de instalação terminou sem erro. Há diferença entre **executar**, **coletar nova evidência** e **confirmar o estado**.
+Uma organização possui máquinas Windows, Linux e macOS. Saber que um computador está ligado não responde a perguntas como:
 
-Leia: [README](https://github.com/tasantiago/patchd/blob/main/README.md) e [docs/requisitos.md](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+- Qual sistema operacional e qual versão estão instalados?
+- O inventário de software ainda é confiável?
+- Quais atualizações são oferecidas pela fonte efetiva da máquina?
+- Uma atualização foi apenas solicitada, executada ou efetivamente aplicada?
+- O equipamento atende à política de conformidade? Com qual evidência?
 
-## 2. Conheça os dois componentes
+O **patchd** é o sistema de gerenciamento de inventário e atualizações descrito em seus [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md). O propósito desta formação é acompanhar essas perguntas ao longo do sistema, não decorar classes e arquivos.
 
-| Componente | Responsabilidade geral | Exemplos |
+**Regra de ouro:** o agente observa e executa ações autorizadas; o servidor centraliza políticas e decisões. Um registro disponível não significa automaticamente informação atualizada nem equipamento conforme.
+
+## 2. Quem faz o quê?
+
+| Componente | Responsabilidade conceitual | O que NÃO devemos concluir apenas por ele |
 | --- | --- | --- |
-| **patchd-agent** | Coletar evidências locais e executar somente trabalhos válidos e autorizados | Inventário de software, consulta de patches, avaliação de reboot pendente, rescan |
-| **patchd-server** | Centralizar informações, aplicar regras e coordenar trabalhos | API, regras de compliance, jobs e painel, com persistência em PostgreSQL |
+| `patchd-agent` | Consultar fontes do sistema operacional, enviar coletas, receber e validar ações autorizadas | Agente em execução ≠ inventário recente |
+| `patchd-server` | Autenticar/validar mensagens, manter estado, avaliar políticas, coordenar operações | Requisição aceita ≠ correção aplicada |
+| PostgreSQL | Persistir dados, relacionamentos e históricos de operação | Linha no banco ≠ dado atualizado e válido |
+| Fontes do SO | Informar programas, versões, atualizações e estado do sistema | Fonte indisponível ≠ ausência de atualização |
+| Interface web | Mostrar ao operador o estado conhecido e permitir ações conforme autorização | Cor verde na tela não substitui evidência válida |
 
-**Princípio P-01:** “O agente coleta e executa; o servidor decide.” — [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
-
-### Modelo mental (simplificado)
+**Atenção:** o desenho acima representa a arquitetura lógica descrita na documentação existente. O comportamento da versão utilizada deve ser verificado no código, na release e nos testes correspondentes.
 
 ```mermaid
-flowchart TD
-    S["patchd-server: decide e coordena"] -->|"trabalhos autorizados"| A["patchd-agent nas estações"]
-    A -->|"inventário e resultados de novos scans"| S
-    S <--> DB[(PostgreSQL)]
+flowchart LR
+  OS[Windows / Linux / macOS] -->|Fontes nativas| AG[Agente]
+  AG -->|Contato e coletas| API[Servidor / API]
+  API <--> DB[(PostgreSQL)]
+  API --> POL[Políticas e avaliação]
+  UI[Painel e operador] --> API
+  API -->|Jobs autorizados| AG
 ```
 
-> O desenho é conceitual. Não representa o protocolo de autenticação, a topologia de produção nem a implementação de todas as rotas. Consulte os documentos de arquitetura, rotas e segurança para detalhes.
+## 3. A jornada de um equipamento — oito acontecimentos distintos
 
-## 3. Três regras que merecem atenção
+Imagine um computador fictício `PC-EXEMPLO-01` (nome inventado, sem relação com uma máquina real).
 
-**Regra 1 — Um dado precisa de fonte.** Um item de inventário deve registrar sua origem. Quando uma fonte falhar, a resposta correta não é inventar um valor. Consulte [docs/fontes-de-verdade.md](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md).
+1. **Instalação:** o software do agente é colocado na estação por um procedimento aprovado.
+2. **Registro/enrollment:** a máquina passa por um processo de identificação/autorização; o modo exato depende da implementação.
+3. **Check-in:** o agente consegue se comunicar com o servidor e informa presença/estado.
+4. **Inventário:** informações de sistema operacional e software são coletadas e enviadas.
+5. **Scan de atualização:** o agente consulta a fonte de patches aplicável àquela máquina.
+6. **Avaliação:** o servidor analisa idade, completude, fonte e política; calcula o estado conhecido.
+7. **Operação autorizada:** quando permitido, uma ação tipada pode ser oferecida ao agente, como novo scan.
+8. **Verificação:** nova evidência determina se a operação provocou o efeito esperado.
 
-**Regra 2 — Compliance exige estado bom e evidência recente.** Uma máquina que estava atualizada há muito tempo não deve ser considerada necessariamente atualizada agora só por possuir um resultado antigo. Consulte P-02 em [docs/requisitos.md](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+**Esses passos não são equivalentes.** Uma máquina pode estar registrada sem ter feito check-in; pode fazer check-in e falhar no inventário; pode concluir um instalador e continuar precisando reiniciar.
 
-**Regra 3 — Uma atualização instalada pode depender de reinicialização.** O resultado da instalação e seu efeito prático são estados diferentes. O agente deve coletar nova evidência e informar se há reboot pendente; o servidor deve aplicar a regra pertinente. Consulte RF-05 e RF-08 nos [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
+### Quadro de evidências
 
-## 4. Reconheça o repositório sem executar o sistema
+| Afirmação | Evidência necessária | Evidência insuficiente |
+| --- | --- | --- |
+| “O agente está instalado” | Serviço/pacote ou binário identificável na estação | Registro antigo no painel |
+| “A máquina se comunica” | Contato recente válido e identificável no servidor | Processo local em execução |
+| “O inventário é atual” | Coleta com origem e horário dentro do limite definido | Check-in recente sozinho |
+| “Não há patches aplicáveis” | Scan concluído por fonte disponível, com contexto e data | Lista vazia de uma consulta que falhou |
+| “Job resolveu o problema” | Nova observação do estado esperado, respeitando reboot e política | Apenas HTTP 200 ou código de saída 0 |
 
-Veja a [árvore do repositório](https://github.com/tasantiago/patchd) e localize:
+## 4. Caso resolvido — o que significa “online, mas desatualizado”?
 
-| Caminho | Por que ler |
-| --- | --- |
-| `README.md` | Visão geral do projeto e início rápido |
-| `docs/requisitos.md` | Princípios, regras e requisitos numerados |
-| `docs/fontes-de-verdade.md` | Origem confiável dos dados em cada sistema operacional |
-| `go.mod` | Nome do módulo Go, versão requerida e bibliotecas |
-| `cmd/` | Onde procurar os executáveis e comandos principais |
-| `internal/` | Onde procurar regras, handlers e testes internos |
-| `docker-compose.yml` | Como o contêiner de desenvolvimento é descrito |
+**Dados fictícios para ensino:**
 
-**Observação sobre versões:** o `go.mod` da branch `main` consultado em 23/10/2026 declara `go 1.27.3`. Verifique esse arquivo novamente antes de instalar ou compilar, pois o repositório pode mudar.
+- Equipamento: `PC-EXEMPLO-01`, Windows.
+- Último contato com o servidor: hoje, às 09:15.
+- Último inventário aceito: três dias atrás.
+- Último scan de atualizações: não identificado.
+- Resultado anterior: zero patches listados.
 
-### Se você já possui Git, faça uma inspeção local
+**Análise passo a passo:**
 
-No terminal, execute estes comandos de **leitura** (não iniciam agentes ou serviços):
+1. O check-in indica comunicação recente **se o servidor autenticou e persistiu esse contato**.
+2. O inventário possui idade própria; contato novo não atualiza automaticamente o horário da coleta anterior.
+3. Não há prova de que o scan tenha sido concluído com sucesso.
+4. A lista anterior vazia não autoriza concluir “em dia”.
+5. O diagnóstico inicial deve ser **“comunicação observada; estado de atualizações não confirmado”**.
+6. A investigação continua nos registros e nas fontes de dados, sem disparar atualizações.
 
-```bash
-git clone https://github.com/tasantiago/patchd.git
-cd patchd
-git log -1 --oneline
-git grep -n 'P-01' -- docs/requisitos.md
-git grep -n 'RF-08' -- docs/requisitos.md
-```
+### Pergunta ao colaborador
 
-**O que observar:**
+Se o painel mostrasse uma etiqueta “em dia” nesse cenário, qual problema você investigaria primeiro? Resposta esperada: identificar a fonte, a data e a regra que produziram a etiqueta. **Não** começar alterando a cor da interface nem executar um patch para “ver se melhora”.
 
-- `git log` identifica o commit consultado, importante para evitar documentação sem referência de versão;
-- `git grep` localiza o princípio P-01 e o requisito RF-08 no documento real;
-- se não houver ocorrência, confira a branch e o histórico antes de assumir que a regra desapareceu.
+## 5. Explorando a aplicação sem alterar nada
 
-Caso prefira o navegador, siga os links desta página. **Docker, PostgreSQL, serviços e execução de binários ficam para o Módulo 2.**
+Se houver ambiente de homologação e perfil **somente leitura**, siga este roteiro. Não invente uma tela: registre os nomes que encontrar na release instalada.
 
-## 5. Estudo de caso guiado: atualizações pendentes
+1. Acesse o endereço de homologação fornecido pelo responsável.
+2. Identifique onde se consultam dispositivos, último contato, inventário e histórico de ações — se essas áreas estiverem disponíveis para o seu perfil.
+3. Escolha um equipamento fictício de teste ou explicitamente autorizado.
+4. Anote quais dados a interface mostra: identificação, SO, último contato, último inventário, último scan, origem, estado e motivo.
+5. Para campos inexistentes, escreva **“não exibido nesta versão”**.
+6. Compare o observado com a [visão geral](https://github.com/tasantiago/patchd/wiki/Visao-geral-do-projeto), os [fluxos](https://github.com/tasantiago/patchd/wiki/Fluxos-principais) e os [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md).
 
-**Situação:** o agente registra que um equipamento possui atualização pendente. Mais tarde, uma tarefa de instalação é executada com êxito no sistema operacional.
+**Sem acesso à aplicação?** Faça a leitura documental e registre explicitamente que a inspeção de telas ficou pendente. Não use imagens antigas como prova da versão atual.
 
-**Raciocínio esperado:**
+## 6. Onde procurar a verdade no projeto
 
-1. O êxito do comando não prova, isoladamente, que o equipamento está conforme.
-2. É preciso uma nova coleta para confirmar o efeito.
-3. A avaliação deve levar em conta se a informação é recente e se existe reinicialização pendente.
-4. A decisão final de conformidade pertence às regras do servidor.
+Leia, nesta ordem, os arquivos do [repositório](https://github.com/tasantiago/patchd):
 
-Esta explicação descreve o modelo especificado nos requisitos; para validar uma implementação concreta, localize o fluxo e seus testes.
+1. `README.md`: contexto e objetivo da versão.
+2. `docs/requisitos.md`: comportamento esperado; não é prova de implementação.
+3. `docs/fontes-de-verdade.md`: de onde podem vir os dados.
+4. `docs/operacao.md`: procedimentos previstos de instalação/operação.
+5. `docs/seguranca.md`: limites de privilégio, identidade e ações.
+6. `docs/rotas.md`: contratos HTTP documentados, a confirmar na revisão.
 
-## 6. Verificação de aprendizagem
+O passo inicial é **entender**, não executar tudo o que aparece nesses arquivos.
 
-Antes do próximo módulo, o colaborador deve ser capaz de responder, com suas palavras:
-
-1. **Por que existem agente e servidor separados?**
-2. **Qual a diferença entre instalação bem-sucedida e conformidade?**
-3. **Por que precisamos registrar a fonte e a data da coleta?**
-4. **Onde procurar o requisito de um job e onde procurar sua implementação?**
-
-### Referência para o revisor
-
-- O **agente** lida com evidências e execução local; o **servidor** centraliza decisões e coordenação.
-- A **conformidade** depende de nova evidência, atualidade do dado e eventual reinicialização.
-- Sem **fonte e data**, perde-se confiabilidade e capacidade de auditoria.
-- A **regra** é buscada em `docs/requisitos.md`; a **implementação** deve ser rastreada em `cmd/`, `internal/` e testes, sem pressupor arquivo específico.
-
-### Critérios de conclusão
-
-- [ ] Explicou em linguagem própria o objetivo do sistema.
-- [ ] Diferenciou as responsabilidades de agente e servidor.
-- [ ] Localizou P-01 e RF-08 em `docs/requisitos.md`.
-- [ ] Entendeu fonte, frescor e reboot pendente.
-- [ ] Registrou o commit que está estudando ou consultou a branch `main` no navegador.
-
-**Próxima etapa:** [Módulo 2 — Ambiente de desenvolvimento](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).
-
----
-
-*Referências: [README](https://github.com/tasantiago/patchd/blob/main/README.md), [requisitos](https://github.com/tasantiago/patchd/blob/main/docs/requisitos.md), [fontes de verdade](https://github.com/tasantiago/patchd/blob/main/docs/fontes-de-verdade.md) e [go.mod](https://github.com/tasantiago/patchd/blob/main/go.mod). Conteúdo produzido em 23/10/2026; conferir mudanças posteriores no repositório.*
-
-## Exemplo prático adicional — desenhar o mapa do projeto
-
-Na raiz do clone:
+Se você já possuir Git, uma única consulta de leitura ajuda a identificar a revisão:
 
 ```bash
 git rev-parse --short HEAD
-git ls-files 'cmd/**' 'internal/**' 'docs/**' | head -80
+git status --short
 ```
 
-**Exercício:** registre três caminhos reais (entrada do agente, entrada do servidor e documento de requisito), anote o papel de cada um e desenhe agente → servidor → persistência com os nomes efetivamente encontrados. **Aceite:** quem lê consegue abrir os caminhos e entender a separação de responsabilidades. Se uma pasta não existir, não a invente no mapa.
+## 7. Atividade guiada — faça seu mapa do sistema
+
+Preencha este quadro usando a documentação e, quando disponível, o painel homologado:
+
+| Pergunta | Minha resposta | Evidência (página, tela ou arquivo) |
+| --- | --- | --- |
+| Quem consulta o software instalado? | | |
+| Quem mantém a identidade da máquina? | | |
+| O que um check-in comprova? | | |
+| Qual componente calcula compliance? | | |
+| Onde aparecem resultados de um job? | | |
+| Qual evento comprova uma atualização? | | |
+
+### O que entregar
+
+Um texto de uma página com: **diagrama de 5 componentes**, a **jornada de 8 passos** em suas palavras, **dois estados que podem ser confundidos** e **uma dúvida cuja resposta dependa de confirmar o código atual**.
+
+### Critérios de conclusão
+
+- [ ] Diferencio agente, servidor, PostgreSQL, fonte de dados e interface.
+- [ ] Sei explicar por que check-in e inventário não são sinônimos.
+- [ ] Não declaro “em dia” sem evidência recente.
+- [ ] Consigo indicar o documento que suporta cada explicação.
+- [ ] Distingo requisito documentado de funcionalidade confirmada na release.
+
+**Continuação:** [Módulo 2 — Agente, instalação e comunicação](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento).

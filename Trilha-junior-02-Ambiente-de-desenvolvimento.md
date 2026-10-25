@@ -1,272 +1,180 @@
-# Trilha júnior · Módulo 2 — Ambiente de desenvolvimento
+# Trilha Júnior — Módulo 2: Instalação, agente e comunicação
 
-> **Público:** desenvolvedores júnior e novos colaboradores.  
-> **Pré-requisito:** [Módulo 1 — Primeiro contato](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato).  
-> **Objetivo:** preparar um ambiente de laboratório, verificar o Docker Compose, compilar o código Go e executar as verificações iniciais, registrando o resultado.  
-> **Limite de segurança:** **não** instalar o agente em máquinas reais, vincular o laboratório à infraestrutura corporativa nem executar jobs de atualização, reinicialização ou firmware.
+> **Meta:** identificar em qual etapa uma estação deixa de ser acompanhada pelo patchd. **Não é uma aula de compilação.**  
+> **Pré-requisitos:** [Módulo 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato), acesso a documentos e, opcionalmente, ambiente de homologação com autorização de consulta.
 
-## Resultado esperado
+[Voltar à Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) · [Próximo: inventário e fontes](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go)
 
-Ao finalizar o módulo, você deve ter: uma cópia do código com o commit identificado; um container de desenvolvimento iniciado; comandos de compilação e testes executados ou falhas documentadas; conhecimento de como encerrar o ambiente.
+## 1. Cinco estados que parecem iguais, mas não são
 
-**Nota de versão:** o material desta Wiki foi preparado com base na configuração anteriormente examinada na branch `main` (22–23/10/2026). O repositório evolui: **leia o `README.md`, `go.mod` e `docker-compose.yml` do commit clonado antes de executar qualquer comando**. Não foi possível validar novamente a branch pública durante a preparação desta edição. Os comandos abaixo são o procedimento documentado de laboratório, não garantia de execução na revisão atual.
+1. **Arquivos do agente presentes:** existe uma instalação local identificável.
+2. **Serviço operacional:** o sistema operacional está executando o processo esperado.
+3. **Agente registrado:** o servidor conhece uma identidade de dispositivo, segundo o protocolo da release.
+4. **Check-in recente:** o servidor observou um contato autenticado dentro do intervalo aplicável.
+5. **Inventário atualizado:** uma coleta de dados válida chegou e foi processada, com seu próprio horário e fonte.
 
-## 1. Entenda o que vamos iniciar
-
-O projeto usa um ambiente de desenvolvimento com Docker Compose, que na revisão documentada continha o serviço `dev`, com toolchain Go. O container de desenvolvimento **não é** o mesmo que iniciar o servidor operacional ou implantar agentes. O arquivo `docker-compose.yml` é a referência definitiva para o comportamento de cada serviço.
-
-Fluxo de trabalho:
+**Consequência prática:** se um equipamento aparece no banco, não sabemos ainda se o serviço está funcionando; se o serviço funciona, não sabemos se ele alcança o servidor; se alcança o servidor, ainda precisamos confirmar se está enviando inventário.
 
 ```mermaid
-flowchart LR
-    Git["Código clonado no host"] --> C["Container dev"]
-    C --> B["go build"]
-    C --> T["go test / go vet"]
-    B --> R["Resultados de validação"]
-    T --> R
+flowchart TD
+  INST[Agente instalado] --> SERV[Serviço executando]
+  SERV --> DNS[DNS / rede / TLS]
+  DNS --> IDENT[Identidade / registro aceitos]
+  IDENT --> CHECK[Check-in observado]
+  CHECK --> COL[Coleta recebida]
+  COL --> EVAL[Avaliação do servidor]
 ```
 
-O container é um ambiente **de trabalho**, não um sandbox absoluto. Volumes montados podem dar acesso aos arquivos do host: confira os mounts antes de subir o Compose.
+Esse fluxo é **um modelo de diagnóstico**, não uma declaração de nomes de rotas, serviços ou tabelas da versão atual.
 
-## 2. Pré-requisitos
+## 2. Como começa a comunicação?
 
-| Ferramenta | Para que serve | Como verificar |
+O processo de instalação pode colocar binários, definir o serviço e estabelecer arquivos de configuração. O protocolo de registro (*enrollment*) determina como o servidor passa a reconhecer o agente. Em seguida, o agente comunica seu estado por requisições autorizadas.
+
+Do ponto de vista de suporte e desenvolvimento, acompanhe quatro perguntas:
+
+| Pergunta | Verificação | Erro que NÃO deve ser cometido |
 | --- | --- | --- |
-| Git | Baixar e versionar o código | `git --version` |
-| Docker Engine / Docker Desktop | Executar o container local | `docker version` |
-| Docker Compose v2 | Ler e iniciar serviços do projeto | `docker compose version` |
-| Linux ou Ubuntu no WSL2 | Executar os comandos deste roteiro | `uname -s` e `id -u` |
-| Editor de código | Ler e editar Go/Markdown | VS Code ou outro de sua preferência |
+| Há instalação local? | Processo/serviço/arquivos segundo o pacote da release | Assumir que cadastro antigo no servidor prova instalação |
+| O processo está estável? | Estado do serviço, reinícios e erros locais | Confundir “running” com “conectado” |
+| Consegue falar com o servidor? | Resolução de nome, porta, TLS, resposta HTTP | Desabilitar validação TLS para “corrigir” |
+| O servidor aceita essa identidade? | Logs de autenticação, escopo e resultado do check-in | Enviar credencial/token em Issue pública |
 
-**Windows:** o caminho recomendado para este guia é **Windows + WSL2 (Ubuntu) + Docker Desktop com integração WSL habilitada**. Abra um terminal Ubuntu para executar os comandos Linux deste módulo. Em PowerShell, você pode começar verificando:
+### 2.1 TLS e identidade são problemas diferentes
+
+- **DNS:** o nome do servidor resolve? Para qual endereço, segundo a rede homologada?
+- **Conectividade:** existe caminho até a porta autorizada?
+- **TLS:** o certificado e a cadeia são confiáveis para o nome usado?
+- **Autenticação:** a credencial da máquina é válida e não está revogada?
+- **Autorização:** a identidade pode executar aquela operação no escopo esperado?
+
+Um erro de certificado não se resolve criando uma nova identidade. Um HTTP 401 não prova necessariamente bloqueio de firewall. Documente a camada que falhou antes de sugerir ação.
+
+## 3. Como identificar o agente localmente (somente leitura)
+
+Os comandos abaixo ajudam a procurar serviços **se os nomes correspondentes existirem**. Eles não instalam, não reiniciam e não alteram configurações.
+
+### Windows — PowerShell
 
 ```powershell
-wsl --status
-wsl --list --verbose
+# Investigue apenas: o nome exato depende da instalação.
+Get-CimInstance Win32_Service |
+  Where-Object { $_.Name -match 'patchd' -or $_.DisplayName -match 'patchd' } |
+  Select-Object Name, DisplayName, State, StartMode, PathName
 ```
 
-No Docker Desktop, confira **Settings → Resources → WSL Integration** e habilite a distribuição usada no projeto. Dentro do Ubuntu, execute `docker version` e `docker compose version` para validar a integração. Se ainda não estiver instalado, siga a documentação oficial do Docker (links no final); não misture Docker Engine instalado dentro do Ubuntu com o Engine do Docker Desktop sem necessidade.
+Se nenhum serviço aparecer, anote “não localizado por esse critério”. Não conclua automaticamente que o agente está ausente: a release pode usar outro nome ou modo de execução.
 
-**Linux nativo:** confirme que o usuário consegue falar com o daemon Docker usando `docker version`. Evite aplicar permissões amplas ou executar o editor como root para contornar problemas de acesso.
-
-## 3. Clonar e identificar a revisão
-
-Em **Ubuntu/WSL2 ou Linux**, use uma pasta pessoal para o projeto. Exemplo:
+### Linux — terminal
 
 ```bash
-mkdir -p "$HOME/projetos"
-cd "$HOME/projetos"
-git clone https://github.com/tasantiago/patchd.git
-cd patchd
-git status --short
-git rev-parse --short HEAD
+# Consulta unidades conhecidas, sem iniciar nem parar nada.
+systemctl list-unit-files --type=service --no-pager | grep -i patchd || true
+systemctl --type=service --all --no-pager | grep -i patchd || true
 ```
 
-Interpretação:
+Se localizar o nome exato, a próxima consulta pode ser `systemctl status NOME.service --no-pager`. Faça substituição explícita; não copie placeholder como se fosse nome de serviço.
 
-- Se `git status --short` não imprimir nada, não há modificações locais detectadas.
-- `git rev-parse --short HEAD` mostra a revisão que você vai compilar: registre-a para relacionar o resultado ao código exato.
-- Se o clone falhar, resolva rede/acesso/Git primeiro. Isso ainda **não** é problema no código Go.
-
-Faça uma leitura inicial, sem instalar nada:
+### macOS — terminal
 
 ```bash
-sed -n '1,100p' README.md
-sed -n '1,45p' go.mod
-sed -n '1,180p' docker-compose.yml
+# Inspeção indicativa, sem descarregar serviços.
+launchctl list | grep -i patchd || true
 ```
 
-**O que procurar:** versão requerida pelo módulo Go; serviços do Compose; volumes montados; variáveis necessárias; diretórios de compilação e instruções específicas do README. Se o projeto alterar esses caminhos, ajuste o roteiro em vez de executar comandos cegamente.
+**Privacidade:** antes de compartilhar uma saída, remova nomes reais de máquinas, usuários, argumentos com tokens, caminhos pessoais e dados institucionais.
 
-## 4. Preparar a configuração local do Compose
+## 4. Como investigar o lado servidor?
 
-Na configuração usada como referência para esta Wiki, o Compose utiliza `UID` e `GID` do Linux e monta itens do `$HOME` do desenvolvedor, inclusive `~/.gitconfig` e itens ligados a SSH. Por isso, **inspecione as montagens** antes de iniciar o container. Nunca conceda ao container acesso a chaves de produção desnecessariamente.
+Na interface ou nos registros de homologação autorizados, procure a identidade do dispositivo e anote separadamente:
 
-Antes de criar o `.env`, verifique se ele já existe:
+| Campo lógico | Pergunta que responde |
+| --- | --- |
+| Identificador do dispositivo | “Estamos vendo a mesma máquina ao longo do tempo?” |
+| Último check-in aceito | “Quando o servidor observou contato válido?” |
+| Último inventário processado | “Quando dados de software/SO foram coletados?” |
+| Último scan de atualizações | “Quando uma fonte de patches foi consultada?” |
+| Último erro ou motivo | “Qual etapa declarou falha?” |
 
-```bash
-ls -la .env .env.example 2>/dev/null || true
-```
+Não invente nomes de colunas. Se o painel não mostrar um dos campos, marque “não exposto”. A confirmação de como ele é armazenado pertence ao código/documentação da release.
 
-**Somente se o `.env` ainda não existir** e o Compose do seu commit ainda exigir `UID`/`GID`, crie um arquivo mínimo:
+## 5. Caso guiado A — serviço ligado, sem contato
 
-```bash
-umask 077
-printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" > .env
-```
+**Situação fictícia:** `PC-TESTE-02` tem processo `patchd-agent` em execução na VM; o servidor não registra contatos recentes.
 
-> Não sobrescreva um `.env` pré-existente: pode conter configurações importantes. O `.env` é local e não deve ser enviado a um Pull Request. Se houver `.env.example` ou procedimento atualizado no README, **prefira a configuração indicada pelo próprio repositório**.
+**Investigue em sequência:**
 
-Confira a montagem de Git:
+1. Confirme que os relógios da estação e do servidor estão coerentes; diferença grande pode invalidar interpretações de horário e credenciais.
+2. Consulte a configuração pública/não secreta para identificar a **URL de homologação esperada**.
+3. Verifique resolução DNS na rede e no dispositivo afetado.
+4. Confira TLS e a identidade do servidor **sem desligar validações**.
+5. Consulte os logs autorizados do serviço e da API em torno do mesmo instante.
+6. Diferencie rede indisponível, certificado não confiável, identidade rejeitada e erro interno.
+7. Escreva qual evidência sustenta a hipótese. Se nenhuma sustentar, mantenha como não confirmada.
 
-```bash
-if [ -d "$HOME/.gitconfig" ]; then
-    echo 'ATENÇÃO: ~/.gitconfig é um diretório; revise antes de iniciar o Compose.'
-else
-    echo 'Verificação OK: ~/.gitconfig não é diretório.'
-fi
-```
-
-Na configuração anteriormente observada, o Compose espera um **arquivo** `~/.gitconfig`. Se ele não existir, crie-o com `touch "$HOME/.gitconfig"` (apenas quando o caminho estiver ausente) ou configure o Git normalmente; se for um diretório, **não apague automaticamente**, pois ele pode conter dados importantes — investigue a causa.
-
-**Valide o Compose antes de subir os containers:**
-
-```bash
-docker compose config --quiet
-docker compose config --services
-```
-
-O primeiro comando verifica a configuração; o segundo informa os serviços efetivos. Se `dev` não aparecer, **pare e consulte o Compose da versão clonada**. A saída completa de `docker compose config` pode conter variáveis sensíveis; não publique sem revisão.
-
-## 5. Iniciar o container de desenvolvimento
-
-Se o Compose foi validado e apresenta o serviço `dev`, execute:
-
-```bash
-docker compose up -d --build dev
-docker compose ps
-```
-
-`up -d --build` constrói a imagem e inicia o serviço em segundo plano. O projeto pode precisar de acesso à internet para baixar imagens ou dependências. Se ocorrer uma falha, veja a mensagem de erro; isso **não prova** que a aplicação Go esteja quebrada.
-
-Abra o terminal do serviço:
-
-```bash
-docker compose exec dev zsh
-```
-
-Se não existir `zsh`, confira o `Dockerfile` e o comando/shell configurado; não suponha que toda imagem tenha o mesmo shell. Para investigar o estado sem executar código do agente:
-
-```bash
-docker compose ps
-docker compose logs --tail=60 dev
-```
-
-> **Segurança:** mesmo em laboratório, logs podem carregar tokens ou dados internos. Revise antes de anexar a uma issue pública.
-
-## 6. Primeira compilação Go
-
-Os comandos deste bloco são executados **dentro do container `dev`**, na pasta de código que o Compose mapeia. Confira a localização antes de compilar:
-
-```bash
-pwd
-ls
-cat go.mod | head -25
-go version
-go env GOMOD GOOS GOARCH
-```
-
-- `go version` informa o compilador efetivo do container.
-- `go env GOMOD` deve indicar o arquivo `go.mod` do projeto (e não `/dev/null`).
-- `GOOS` e `GOARCH` indicam a plataforma da compilação. Um build Linux **não comprova** compatibilidade com Windows/macOS.
-
-Compile os comandos disponíveis para a plataforma atual:
-
-```bash
-go build -o bin/ ./cmd/...
-```
-
-Se o build falhar, registre a mensagem exata e o `git rev-parse --short HEAD` em vez de editar códigos aleatoriamente. A falha pode ser de dependência, configuração, toolchain ou uma regressão de código; é preciso investigá-la.
-
-### 6.1 Por que não instalar o agente nesta aula?
-
-Compilar um executável e instalar um serviço com permissões elevadas são atividades diferentes. Esta aula se limita a compilar e validar o código: **não rode instaladores, serviços persistentes ou jobs contra máquinas reais**.
-
-## 7. Testes básicos e análise estática
-
-Ainda dentro do `dev`:
-
-```bash
-go test ./...
-go vet ./...
-```
-
-`go test ./...` tenta executar os testes dos pacotes Go alcançados pelo padrão `./...`. Alguns testes de integração podem exigir serviços ou configurações adicionais; se falharem, **separe falha do ambiente de defeito de código**. `go vet ./...` verifica padrões suspeitos no código, mas não substitui testes e revisão.
-
-Para diagnosticar sem compartilhar dados secretos:
-
-```bash
-git rev-parse --short HEAD
-go version
-go env GOOS GOARCH
-docker compose version
-```
-
-Registre para cada comando: **executado / passou / falhou / não executado**, com motivo resumido. Não marque testes que não rodaram como aprovados.
-
-## 8. Desligar com segurança
-
-Saia do shell do container (`exit`) e, no terminal Linux do **host**, faça:
-
-```bash
-docker compose down
-```
-
-Esse comando remove os containers e redes do projeto, mas normalmente preserva volumes nomeados. **Não use `docker compose down -v`** neste módulo: a opção `-v` solicita remover volumes e pode destruir dados do laboratório.
-
-## 9. Diagnóstico — problemas mais comuns
-
-| Sintoma | O que verificar primeiro | Próximo passo seguro |
-| --- | --- | --- |
-| `docker: command not found` | Docker não instalado ou integração WSL desativada | Corrigir instalação/integração; rodar `docker version` |
-| Docker daemon indisponível | Docker Desktop/Engine parado ou sem acesso | Iniciar serviço e validar acesso, sem usar `sudo` de forma indiscriminada |
-| Erro em `docker compose config` | Variáveis ou volumes do compose não resolvidos | Ler Compose e `.env.example`; revisar paths |
-| `~/.gitconfig` é um diretório | Bind mount aponta para tipo inesperado | Investigar e preservar o conteúdo; não excluir automaticamente |
-| `dev` não existe | O Compose mudou desde esta Wiki | Usar nome de serviço efetivo e atualizar documentação |
-| `docker compose exec` falha | Serviço não iniciado / saiu | `docker compose ps` e `docker compose logs --tail=60 dev` |
-| `go env GOMOD` aponta a outro local | Shell fora da pasta do projeto | Consultar `pwd`, volumes e `go.mod` |
-| `go build` falha | Versão do Go, dependências ou erros do código | Copiar erro e anotar commit; não adulterar dependências para esconder falha |
-| `go test` falha | Teste unitário vs. teste de integração; dependência de laboratório | Registrar o nome e investigar o requisito e o setup do teste |
-
-## 10. Registro mínimo de execução
-
-Para uma Issue de diagnóstico ou comentário em PR, use este modelo **sem nomes de máquina, IPs internos, tokens, senhas ou logs brutos não revisados**:
+**Exemplo de registro de diagnóstico:**
 
 ```text
-Módulo: 2 — Ambiente de desenvolvimento
-Host: Ubuntu/Linux ou Ubuntu no WSL2
-Commit: <saída de git rev-parse --short HEAD>
-Docker Compose: <versão>
-Go: <versão dentro de dev>
-Compose config: passou | falhou | não executado
-Container dev: iniciou | falhou | não executado
-Build: passou | falhou | não executado
-Testes: passaram | falharam | não executados
-Vet: passou | falhou | não executado
-Erro resumido (se houver): <sem segredos>
+Ambiente: homologação
+Dispositivo: TESTE-02 (identificador fictício)
+Serviço local: em execução às 10:14
+DNS: resolvido no cliente
+TLS: falha de confiança na CA — evidência anonimizada anexada
+Último check-in no servidor: indisponível para consulta
+Conclusão: problema de confiança TLS é hipótese sustentada;
+            autenticação e ingestão ainda NÃO foram avaliadas
+Próxima ação: conferir CA e cadeia no fluxo oficial
 ```
 
-## 11. Critérios para concluir o módulo
+## 6. Caso guiado B — contato recente, inventário parado
 
-- [ ] Sei dizer por que usamos o container `dev` antes de instalar componentes do sistema.
-- [ ] Identifiquei o commit, a versão Go exigida pelo projeto e os serviços do Compose.
-- [ ] Revisei os volumes e não expus credenciais corporativas ao container.
-- [ ] Validei o Compose e tentei iniciar o serviço `dev`.
-- [ ] Executei `go build`, `go test` e `go vet` **ou documentei claramente por que algum deles não pôde ser executado**.
-- [ ] Sei encerrar o ambiente com `docker compose down`.
-- [ ] Consigo comunicar uma falha com contexto suficiente para outra pessoa reproduzi-la.
+**Situação fictícia:** check-in registrado agora, inventário datado de cinco dias atrás.
 
-**Próximo módulo:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go).
+Não reinstale o agente imediatamente. Considere: agendamento ou frequência de coleta, erro no coletor local, falta de permissão na fonte, limite do payload, rejeição do servidor, fila offline, falha de persistência, diferença de relógio e atraso de processamento.
 
----
+**Ordem de investigação segura:** último scan do agente → log de coleta → envio/aceitação na API → gravação/atualização vista no servidor → apresentação no painel. Você poderá descobrir que a falha está na interface e não no agente.
 
-### Fontes de referência
+## 7. Reinstalação, cadastro duplicado e identidade
 
-- [patchd — README](https://github.com/tasantiago/patchd/blob/main/README.md), [go.mod](https://github.com/tasantiago/patchd/blob/main/go.mod) e [docker-compose.yml](https://github.com/tasantiago/patchd/blob/main/docker-compose.yml) — sempre utilizar a revisão clonada.
-- [Docker — `docker compose up`](https://docs.docker.com/reference/cli/docker/compose/up/).
-- [Docker — WSL2 e Docker Desktop](https://docs.docker.com/desktop/features/wsl/).
-- [Go — documentação de introdução](https://go.dev/doc/tutorial/getting-started).
-- [Ambiente de desenvolvimento — versão resumida](https://github.com/tasantiago/patchd/wiki/Ambiente-de-desenvolvimento).
+Uma reinstalação pode ter efeitos de identidade dependendo do desenho de enrollment. **Não presuma que dois registros com o mesmo nome são a mesma máquina**, nem que o registro com ID maior deve ser apagado ou conservado.
 
-## Exemplo prático adicional — diagnóstico da instalação local
+Antes de propor uma fusão/exclusão, consulte os critérios realmente documentados para identidade e reconciliação. Anote evidências confiáveis, como credencial atual, sequência de registro e sinais autorizados de hardware — sempre respeitando privacidade e política de retenção. O desenvolvedor júnior **não executa exclusão nem rotação de credenciais** como exercício.
 
-```bash
-git status --short
-go version
-docker compose version
-# Se e somente se a revisão trouxer um Compose aplicável:
-docker compose config --quiet
-docker compose config --services
+## 8. Matriz de diagnóstico rápida
+
+| Sintoma | Primeira camada a verificar | Hipóteses ainda abertas |
+| --- | --- | --- |
+| Serviço ausente | Instalação local | Nome alternativo, instalação incompleta |
+| Serviço parado | Estado do processo | Falha de inicialização, configuração |
+| DNS falha | Resolução de nome | Servidor pode estar saudável |
+| TLS falha | Certificado/CA/nome | Autenticação não necessariamente testada |
+| HTTP 401 | Identidade/autenticação | Certificado TLS pode estar correto |
+| Check-in recente, inventário antigo | Fluxo de coleta/persistência | Agente não necessariamente offline |
+| Dois registros semelhantes | Reconciliação de identidade | Podem ser máquinas distintas |
+
+## 9. Entrega do módulo
+
+Produza um **mapa de diagnóstico de uma estação fictícia ou de homologação**, sem dados sensíveis:
+
+```text
+Revisão/release analisada:
+Dispositivo de teste:
+1. Instalação local: evidência / não confirmado
+2. Serviço: evidência / não confirmado
+3. DNS e TLS: evidência / não confirmado
+4. Registro/check-in: evidência / não confirmado
+5. Inventário: evidência / não confirmado
+6. Hipótese principal:
+7. O que ainda não é possível concluir:
+8. Próximo teste seguro:
 ```
 
-**Resultado esperado:** ferramentas identificadas e, quando houver Compose, configuração válida. `docker compose config` não inicia containers. Se `go version` não existir, instale o Go aprovado pelo projeto; se falhar a resolução de variáveis do Compose, consulte a documentação sem publicar segredos. Registre versão e commit antes de pedir ajuda.
+### Critérios de conclusão
+
+- [ ] Sei separar instalação, processo, registro, check-in e inventário.
+- [ ] Sei explicar a diferença entre erro TLS, rede e autenticação.
+- [ ] Não proponho apagar registros duplicados sem evidência de identidade.
+- [ ] Documentei uma investigação sem instalar, reiniciar ou disparar jobs.
+- [ ] Identifico em qual ponto faltou confirmação.
+
+**Continuação:** [Módulo 3 — Inventário e fontes de dados](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go).

@@ -1,6 +1,6 @@
 # Testes e qualidade
 
-**Para iniciantes:** faça primeiro a [aula prática do Módulo 4](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo), que inclui laboratório isolado e testes em tabela.
+**Para quem já domina a jornada do dispositivo:** esta página aprofunda ferramentas de teste. A [Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) prioriza a compreensão do patchd; testes em Go podem ser estudados aqui como aprofundamento opcional.
 
 Um PR é mais seguro quando demonstra o problema antes da mudança e o resultado depois. Nossa proposta de padrão de contribuição inclui **teste de comportamento**, **teste negativo** e **explicação do risco**.
 

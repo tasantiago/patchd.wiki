@@ -1,5 +1,8 @@
 # Exemplos práticos — patchd
 
+> **Atualização da formação júnior:** os módulos 1–5 passaram a tratar da jornada da estação, da coleta e do diagnóstico do **patchd**. Exemplos genéricos de Go/testes permanecem como apoio para a Trilha Pleno, e não como pré-requisitos para entender o sistema. [Veja a nova trilha](https://github.com/tasantiago/patchd/wiki/Trilha-junior).
+
+
 Este índice reúne atividades reproduzíveis para quem desenvolve e opera o patchd. Os exemplos foram acrescentados à documentação em 25/10/2026 e devem ser **confrontados com o commit da release utilizada**. Não se presume que os nomes de API, tabelas, serviços, componentes, arquivos ou telas ilustrativos estejam implementados.
 
 ## Como utilizar um exemplo
@@ -35,11 +38,11 @@ Este índice reúne atividades reproduzíveis para quem desenvolve e opera o pat
 
 | Exemplo | Onde encontrar |
 | --- | --- |
-| Mapear três componentes a partir do Git | [Júnior 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato) |
-| Validar ambiente sem alterar produção | [Júnior 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento) |
-| Rastrear fluxo de uma função Go | [Júnior 3](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go) |
-| Escrever teste de tabela em Go | [Júnior 4](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo) |
-| Preparar PR documental isolado | [Júnior 5](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao) |
+| Mapear a jornada de um dispositivo e os componentes | [Júnior 1](https://github.com/tasantiago/patchd/wiki/Trilha-junior-01-Primeiro-contato) |
+| Diagnosticar instalação, serviço e check-in sem alterar produção | [Júnior 2](https://github.com/tasantiago/patchd/wiki/Trilha-junior-02-Ambiente-de-desenvolvimento) |
+| Comparar fonte, data e completude de inventário | [Júnior 3](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go) |
+| Interpretar compliance e distinguir execução de verificação | [Júnior 4](https://github.com/tasantiago/patchd/wiki/Trilha-junior-04-Testes-e-qualidade-de-codigo) |
+| Produzir incidente reproduzível e propor melhoria de baixo risco | [Júnior 5](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao) |
 | Rastrear check-in e contrato | [Pleno 1](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-01-Arquitetura-e-contratos) |
 | Construir testes negativos de API com `httptest` | [Pleno 2](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-02-API-REST-validacao-e-autorizacao) |
 | Proteger persistência de coleta fora de ordem | [Pleno 3](https://github.com/tasantiago/patchd/wiki/Trilha-pleno-03-PostgreSQL-transacoes-e-migrations) |

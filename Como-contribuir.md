@@ -1,6 +1,6 @@
 # Como contribuir com o patchd
 
-> Para a oficina completa, consulte [Trilha júnior — Módulo 5: primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao).
+> Para o roteiro de diagnóstico e primeira melhoria no patchd, consulte [Trilha júnior — Módulo 5: diagnóstico e contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao).
 
 ## 1. Antes de escrever código
 

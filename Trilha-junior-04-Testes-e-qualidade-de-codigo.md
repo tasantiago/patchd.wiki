@@ -1,364 +1,152 @@
-# Trilha júnior · Módulo 4 — Testes e qualidade de código
+# Trilha Júnior — Módulo 4: Atualizações, conformidade, jobs e campanhas
 
-> **Público:** desenvolvedores júnior ou pleno iniciando contribuições no patchd.  
-> **Pré-requisito:** [Módulo 3 — Entendendo o código Go](https://github.com/tasantiago/patchd/wiki/Trilha-junior-03-Entendendo-o-codigo-Go).  
-> **Objetivo:** escrever testes repetíveis, interpretar falhas e usar ferramentas de qualidade antes de propor mudanças.  
-> **Entregável:** laboratório funcionando **e** uma proposta de caso de teste para uma função existente no patchd, identificada por arquivo e commit.
+> **Meta:** interpretar o resultado que o patchd exibe sobre uma estação e acompanhar uma operação até a verificação final.  
+> **Nesta aula:** leitura de dados e decisões; **nenhuma atualização real será instalada como exercício**.
 
-**Estado da verificação (23/10/2026):** o laboratório didático deste módulo foi executado em ambiente isolado com Go 1.23.2. O conteúdo atual da `main` do patchd não pôde ser acessado integralmente durante a elaboração; portanto **não** afirmamos que seus testes atuais passam, nem que os exemplos abaixo já existem no projeto. O laboratório utiliza somente a biblioteca padrão Go e não altera o repositório patchd.
+[Voltar à Trilha Júnior](https://github.com/tasantiago/patchd/wiki/Trilha-junior) · [Próximo: diagnóstico e contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao)
 
-## 1. Por que testes são importantes no patchd?
+## 1. O que é “conformidade” no patchd?
 
-O patchd trabalha com informações e operações sensíveis: inventário de estações, estado de atualizações, avaliações de conformidade e tarefas que podem causar alterações no sistema operacional. Por isso, a pergunta correta não é somente *«o código compilou?»*, mas também:
+Uma estação pode estar instalada, online e inventariada, mas **não estar conforme**. Compliance é uma **avaliação** sobre evidências e políticas. Não é um campo que o agente deva inventar sozinho com base no sucesso de uma função.
 
-- **Resultado correto:** diante de uma entrada conhecida, o resultado é o esperado?
-- **Falha segura:** entradas inválidas são recusadas sem efeitos colaterais?
-- **Regressão:** uma mudança pequena mantém comportamentos já existentes?
-- **Repetibilidade:** o teste funciona sem acesso a servidores reais e sem dados pessoais?
-- **Evidências:** quem revisa consegue executar o mesmo teste e comparar o resultado?
+Na documentação de requisitos consultada anteriormente, a regra `RF-23` usa uma precedência entre dados recentes, disponibilidade das fontes, atualizações faltantes e reboot. A regra vigente deve ser confirmada na release e na política em uso.
 
-> **Princípio:** teste aprovado não prova a ausência de todos os defeitos. Demonstra somente os comportamentos cobertos pelos cenários executados.
+### Ordem didática baseada na versão documentada do requisito
 
-### Camadas que você encontrará
+1. Sem contato válido além do limite documentado → **sem dado recente**.
+2. Inventário essencial ou fonte/catálogo indispensável indisponível → **desconhecido**.
+3. Evidência de atualização obrigatória faltando → **faltando**.
+4. Reboot ainda necessário → **reboot pendente**.
+5. Sem os impedimentos anteriores, respeitadas as políticas → **em dia**.
 
-| Tipo | O que verifica | Dependências recomendadas neste módulo |
+O requisito consultado menciona um limite de **sete dias** no primeiro caso. **Não o trate como valor configurado na release sem conferir os requisitos, configurações e testes atuais.** A regra completa pode ter exceções e especificidades por plataforma.
+
+## 2. Análise de cinco dispositivos fictícios
+
+Suponha que estamos analisando uma frota de homologação, com o prazo de contato vigente já conhecido pelo operador:
+
+| Dispositivo | Dados observados | Diagnóstico esperado |
 | --- | --- | --- |
-| **Unitário** | Função pequena, como normalização, parser ou cálculo | Somente dados em memória |
-| **Componente** | Interação entre funções ou handler com dependências simuladas | `httptest`, doubles/mocks, se usados pelo pacote |
-| **Integração** | Operação com PostgreSQL, filas ou protocolo real | Ambiente isolado, controlado e autorizado |
-| **Plataforma** | Integração com WUA, `apt`, `dnf` ou mecanismos nativos | VM descartável; **fora do escopo da aula** |
-| **Segurança** | Rejeição de requisições e tarefas não autorizadas | Fixtures sintéticas; nunca credenciais reais |
+| `LAB-A` | Último contato fora do prazo; histórico antigo dizia “sem patches” | Sem dado recente prevalece |
+| `LAB-B` | Contato novo; fonte de patches falhou | Desconhecido, não “em dia” |
+| `LAB-C` | Dados recentes; patch exigido ainda não aplicado | Faltando |
+| `LAB-D` | Correção observada, reinicialização necessária | Reboot pendente, observada a precedência aplicável |
+| `LAB-E` | Dados atuais e completos, nenhuma correção obrigatória pendente | Pode ser “em dia” se a regra autorizar |
 
-Começaremos por teste unitário, pois é mais fácil reproduzir e revisar. Para a estratégia ampla do projeto, veja [Testes e qualidade](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade) e [Segurança no desenvolvimento](https://github.com/tasantiago/patchd/wiki/Seguranca-no-desenvolvimento).
+**Exemplo calculado, não indicador real:** 5 máquinas avaliadas, 1 potencialmente em dia. Se a política considera todas no denominador, percentual = `1 ÷ 5 × 100 = 20%`. Não remova automaticamente os casos “desconhecidos” do denominador: essa decisão depende da especificação do indicador e deve ficar explícita no relatório.
 
-## 2. Descubra os testes existentes antes de editar
+## 3. Por que Windows pode mostrar correções diferentes?
 
-Na pasta clonada do patchd, registre a referência de trabalho:
+Uma atualização publicada no catálogo público não é obrigatoriamente **oferecida** ao computador. A decisão depende de aplicabilidade, política de atualização, origem efetiva (como WSUS gerenciado ou Microsoft Update), aprovações e estado do sistema.
 
-```bash
-git rev-parse --short HEAD
-git status --short
-git ls-files '*_test.go'
+**Situação fictícia:** o site do fornecedor publica a correção Z, mas o agente consulta o mecanismo autorizado da estação e não recebe Z como oferecida.
+
+O júnior registra: “correção publicada; oferta para esta estação não comprovada”. Antes de classificar falha, compare fonte configurada, critérios de aplicabilidade, aprovação, scan válido e tempo de observação.
+
+A mesma cautela vale para Linux (repositório habilitado, versão candidata, advisory e backport) e macOS (mecanismo de atualização e histórico).
+
+## 4. O que é um job?
+
+Um job é uma **intenção controlada de executar um tipo de trabalho** em uma máquina. Para existir com segurança, precisa ser vinculado ao alvo, ao tipo de ação, à autorização, à validade e a um resultado auditável.
+
+Na documentação do projeto, jobs são tratados como trabalhos tipados e assinados. Não é correto oferecer um campo genérico para executar comandos de shell como se todo comando tivesse o mesmo nível de risco. Consulte os requisitos de jobs e o [modelo de ameaças](https://github.com/tasantiago/patchd/blob/main/docs/seguranca.md).
+
+### Linha do tempo ilustrativa: job de rescan
+
+```mermaid
+sequenceDiagram
+  participant Op as Operador
+  participant S as Servidor
+  participant A as Agente
+  participant SO as Sistema operacional
+  Op->>S: Solicita rescan autorizado
+  S->>S: Confere escopo e registra job
+  S-->>A: Entrega instrução tipada
+  A->>A: Valida alvo, integridade e prazo
+  A->>SO: Consulta fonte permitida
+  SO-->>A: Dados ou erro da consulta
+  A->>S: Envia resultado e nova evidência
+  S->>S: Valida e atualiza estado
 ```
 
-O último comando lista **arquivos de teste versionados no Git**. Se a lista for grande, pode usar `git ls-files '*_test.go' | head -n 30` em Linux/WSL; no PowerShell, `git ls-files '*_test.go' | Select-Object -First 30`.
+O desenho é **didático** e não declara o nome das rotas ou dos estados implementados na revisão atual.
 
-Para entender os nomes dos testes existentes em um arquivo específico:
+## 5. O que comprova cada etapa?
 
-```bash
-# Substitua CAMINHO_DO_TESTE.go pelo arquivo encontrado no checkout.
-git grep -n '^func Test' -- 'CAMINHO_DO_TESTE.go'
-```
+| Evento observado | Prova | NÃO prova |
+| --- | --- | --- |
+| Job criado | Pedido/decisão registrado | Entrega ao dispositivo |
+| Job entregue | Um mecanismo de entrega aceitou/confirmou segundo o contrato | Execução bem-sucedida |
+| Processo retornou `0` | Execução do processo reportou sucesso imediato | Software atualizado e efetivo |
+| Nova coleta exibe versão esperada | Fonte observou mudança de versão | Ausência de outras pendências |
+| Reboot pendente foi resolvido e nova evidência chegou | Um requisito de efetivação pode ter sido satisfeito | Cumprimento de todas as políticas sem reavaliação |
 
-Não execute toda a suíte sem antes consultar `README.md`, os arquivos `*_test.go` e as instruções de laboratório: alguns testes de integração podem depender de serviços ou variáveis de ambiente. Em particular, não utilize credenciais de produção, não dispare jobs e não aponte o laboratório para servidores corporativos.
+### Caso resolvido — “o job foi concluído, mas o patch não aparece”
 
-## 3. Laboratório isolado: primeiro teste Go
+1. Verifique o tipo do job e a ação realmente autorizada (scan não é instalação).
+2. Confira o alvo, a data da execução e a evidência da fonte.
+3. Se houve instalação, verifique se a versão ou correção efetiva foi observada depois do job.
+4. Investigue se havia reboot pendente ou se a fonte está indisponível.
+5. Verifique se a UI mostra estado do trabalho ou estado de conformidade: são indicadores diferentes.
+6. Se a comprovação está ausente, registre como **resultado não confirmado** em vez de repetir automaticamente a tarefa.
 
-Este exercício é **autônomo**, não é uma funcionalidade alegadamente existente no patchd. Vamos criar uma função didática que normaliza nomes de sistemas operacionais. Ela ajudará a demonstrar casos válidos, sinônimos, espaços em branco e erros.
+## 6. Por que um job não deve ser repetido cegamente?
 
-### 3.1 Criar a pasta do laboratório
+Imagine que o servidor recebeu um pedido e criou o job, mas o navegador perdeu a conexão antes da resposta. O usuário vê erro e clica novamente. Agora podem existir dois pedidos distintos para o mesmo alvo.
 
-Crie uma pasta **fora** do repositório `patchd`, para que seus arquivos de treinamento não entrem em um Pull Request acidentalmente:
+**O cuidado correto:** consultar o histórico e a identidade da operação antes de reenviá-la. A solução de deduplicação/reconciliação pertence ao código e à política; um júnior não experimenta isso contra equipamentos reais.
 
-```bash
-mkdir -p ~/patchd-lab-testes
-cd ~/patchd-lab-testes
-go mod init example.org/patchd-lab-testes
-```
+## 7. Campanhas e anéis: o que o operador acompanha
 
-No Windows com PowerShell, o equivalente é:
+Os requisitos do projeto descrevem um mecanismo de progressão por **anéis de distribuição**, iniciando com piloto e avançando sob critérios definidos. O número e a configuração dos anéis disponíveis dependem da release; a documentação consultada menciona anéis de 0 a 9.
 
-```powershell
-New-Item -ItemType Directory -Force "$HOME\patchd-lab-testes" | Out-Null
-Set-Location "$HOME\patchd-lab-testes"
-go mod init example.org/patchd-lab-testes
-```
-
-O `go.mod` do laboratório é independente do `go.mod` do patchd. Não copie nem altere dependências do sistema real para executar este exemplo.
-
-### 3.2 Escreva o teste **antes** da função
-
-Crie `plataforma_test.go` com o conteúdo completo abaixo:
-
-```go
-package laboratorio
-
-import "testing"
-
-func TestNormalizarPlataforma(t *testing.T) {
-    casos := []struct {
-        nome      string
-        entrada   string
-        esperado  string
-        deveErrar bool
-    }{
-        {nome: "windows", entrada: "Windows", esperado: "windows"},
-        {nome: "linux em maiusculas", entrada: "LINUX", esperado: "linux"},
-        {nome: "macos com espacos", entrada: " macOS ", esperado: "darwin"},
-        {nome: "darwin", entrada: "darwin", esperado: "darwin"},
-        {nome: "vazio", entrada: "", deveErrar: true},
-        {nome: "desconhecido", entrada: "freebsd", deveErrar: true},
-    }
-
-    for _, caso := range casos {
-        t.Run(caso.nome, func(t *testing.T) {
-            obtido, err := normalizarPlataforma(caso.entrada)
-
-            if (err != nil) != caso.deveErrar {
-                t.Fatalf("entrada %q: erro = %v; deveErrar = %v", caso.entrada, err, caso.deveErrar)
-            }
-            if obtido != caso.esperado {
-                t.Errorf("entrada %q: obtido %q; esperado %q", caso.entrada, obtido, caso.esperado)
-            }
-        })
-    }
-}
-```
-
-Observe os elementos do teste:
-
-- `*_test.go` identifica o arquivo de testes para a ferramenta Go;
-- `TestNormalizarPlataforma` é uma função de teste com `*testing.T`;
-- `casos` é uma **tabela de cenários**, com entrada e saída esperada;
-- `t.Run` dá um nome a cada cenário;
-- `t.Fatalf` encerra o subteste atual se a condição fundamental falhar;
-- `t.Errorf` registra a divergência e permite outras verificações.
-
-> Não use `t.Parallel()` automaticamente: primeiro certifique-se de que os cenários não compartilham estado mutável nem dependências globais.
-
-Agora execute:
-
-```bash
-go test -v ./...
-```
-
-**Resultado esperado nesta fase:** a compilação do teste falhará, pois a função `normalizarPlataforma` ainda não foi criada. Isso é parte do método de aprender com um teste primeiro, não um defeito do ambiente.
-
-### 3.3 Implemente a menor função que atende ao contrato
-
-Crie `plataforma.go` na mesma pasta:
-
-```go
-package laboratorio
-
-import (
-    "fmt"
-    "strings"
-)
-
-// normalizarPlataforma padroniza nomes de SO para uso neste laboratório.
-func normalizarPlataforma(entrada string) (string, error) {
-    valor := strings.ToLower(strings.TrimSpace(entrada))
-
-    switch valor {
-    case "windows":
-        return "windows", nil
-    case "linux":
-        return "linux", nil
-    case "darwin", "macos":
-        return "darwin", nil
-    default:
-        return "", fmt.Errorf("plataforma não suportada: %q", entrada)
-    }
-}
-```
-
-**Entenda o código:** `TrimSpace` remove espaços do início e do fim; `ToLower` padroniza maiúsculas/minúsculas; `switch` escolhe o caso; para entradas sem suporte, devolvemos um `error` e uma string vazia. Os valores aceitos **são regras didáticas deste laboratório**, não uma especificação oficial do patchd.
-
-Execute:
-
-```bash
-gofmt -w plataforma.go plataforma_test.go
-go test -v ./...
-```
-
-Agora os seis cenários devem passar. Se algo falhar, compare cuidadosamente o conteúdo digitado com o exemplo; não esconda a falha removendo o caso de teste.
-
-### 3.4 Demonstre uma regressão e recupere a qualidade
-
-Altere **temporariamente** a linha do caso `"darwin", "macos"` para aceitar apenas `"darwin"`. Execute novamente:
-
-```bash
-go test -v ./...
-```
-
-**Comportamento esperado:** o cenário `macos com espacos` falha. Restaure `case "darwin", "macos":` e execute de novo até a suíte passar.
-
-Esta é a evidência de que o teste consegue **detectar a quebra**, não apenas informar sucesso quando tudo está correto.
-
-## 4. Ferramentas de qualidade — prática guiada
-
-Execute os comandos a seguir **na pasta isolada do laboratório**, onde os testes não acessam banco, agentes nem serviços externos:
-
-| Comando | Para que serve |
+| Momento | Pergunta fundamental |
 | --- | --- |
-| `go test -v ./...` | Executa testes, mostrando os nomes e os resultados |
-| `go test -count=1 ./...` | Repete os testes ignorando o cache de resultados de testes |
-| `go vet ./...` | Procura classes conhecidas de erros suspeitos no código |
-| `gofmt -l .` | Lista arquivos Go que precisam ser formatados |
-| `go test -coverprofile=coverage.out ./...` | Instrumenta e registra cobertura de código |
-| `go tool cover -func=coverage.out` | Exibe cobertura por função e total |
+| Antes do piloto | Quem são os alvos, e há autorização e janela? |
+| Durante o piloto | Quantos concluíram com evidências? Quantos falharam ou estão sem contato? |
+| Antes do próximo anel | Os critérios de avanço foram satisfeitos? |
+| Se houver falha | O avanço foi bloqueado e o problema registrado? |
+| Após a campanha | O estado final foi reavaliado em cada máquina? |
 
-A cobertura ajuda a encontrar linhas ou blocos não exercitados, mas **100% de cobertura não significa 100% de correção**. Um teste pode executar uma linha sem verificar a saída ou as falhas que ela deve tratar.
+**Exemplo de campanha fictícia:** dois endpoints descartáveis no piloto e quatro no segundo grupo. Se um dos dois do piloto teve resultado inconclusivo, **não classifique piloto como 100% bem-sucedido**. A taxa de sucesso comprovado é `1 ÷ 2 × 100 = 50%`, se apenas um tiver evidência positiva; a decisão de avançar depende das regras aprovadas.
 
-Se o compilador suportar o detector de corridas na plataforma usada (e houver os pré-requisitos, como CGO quando necessário), execute opcionalmente:
+## 8. Roteiro de inspeção de homologação (somente leitura)
 
-```bash
-go test -race ./...
-```
+1. No painel autorizado, encontre um dispositivo de teste e sua última avaliação.
+2. Identifique **qual regra** produziu a classificação, quando disponível.
+3. Consulte a origem e a data da observação usada.
+4. Localize um job de teste **já existente**; não crie um novo para a aula.
+5. Compare `solicitado`, `entregue`, `executado` e `verificado` conforme os estados realmente suportados.
+6. Se houver campanha de teste, procure critérios de pausa e registros de autorização.
+7. Liste o que é visível na release e o que não foi possível observar.
 
-`-race` detecta determinadas corridas de dados durante a execução dos caminhos testados; não garante ausência de problemas de concorrência em caminhos que não foram exercitados.
+Sem painel disponível, use as hipóteses desta página e a [documentação de jobs](https://github.com/tasantiago/patchd/wiki/Jobs-e-campanhas) para preencher o exercício com **dados fictícios**.
 
-### Ler um resultado de teste
+## 9. Atividade: decida o que pode ser afirmado
 
-| Saída | Interpretação inicial | Próxima ação |
-| --- | --- | --- |
-| `ok` | O pacote foi testado com sucesso | Registre comando e ambiente |
-| `FAIL` | Um teste falhou ou não compilou | Encontre nome do teste, mensagem e entrada |
-| `[no test files]` | Aquele pacote não contém testes Go reconhecidos | Não trate isso como cobertura aprovada |
-| `go: command not found` | Go indisponível naquele terminal | Confirme host/contêiner e PATH |
-| Erro de módulo/dependência | Ambiente ou configuração não permite compilar | Confira `go.mod`, conectividade e instruções do projeto; não altere versões sem revisão |
+**Cenário fictício:** `LAB-F` está online, o servidor registra um job de atualização, o agente informa `exit code 0`, a última coleta de versão é anterior ao job e o Windows indica possível necessidade de reinicialização.
 
-## 5. Aplicando ao patchd: da leitura ao caso de teste
-
-Com o laboratório funcionando, volte ao **clone do patchd** e ao mapa entregue no Módulo 3.
-
-**Objetivo desta parte:** identificar uma função **já existente** e sugerir um teste útil para ela. Não precisamos editar ainda o repositório: a alteração real ficará para o Módulo 5, sob revisão.
-
-Escolha preferencialmente algo sem efeito colateral: tratamento de strings, parser, comparação, normalização ou validação local **cujo contrato já esteja documentado**. Se não localizar uma função segura, registre a limitação e peça ao mantenedor que delimite uma issue apropriada.
-
-### 5.1 Identifique o alvo e o contrato
-
-Registre:
+Preencha:
 
 ```text
-Commit analisado:
-Pacote:
-Arquivo Go:
-Nome real da função:
-Contrato documentado ou teste existente:
-Comportamento atual:
-Cenário ainda não coberto:
-Risco de alterar:
+Comunicação recente: sim / não / não confirmado
+Job entregue: sim / não / não confirmado
+Execução reportada: sim / não / não confirmado
+Atualização efetivamente aplicada: sim / não / não confirmado
+Reboot pendente: sim / não / não confirmado
+Estado de conformidade justificável:
+Evidência ausente mais importante:
+Próximo passo seguro, sem disparar novo job:
 ```
 
-Localize testes próximos ao pacote, usando as pastas que **existirem** no seu checkout:
+**Resposta de referência:** há relato de execução, mas **não há comprovação posterior de instalação efetiva**; o reboot deve ser confirmado na fonte. Antes de repetir o job, investigar a identidade da operação e solicitar/aguardar evidência pelo mecanismo autorizado.
 
-```bash
-# Execute na raiz do patchd.
-git ls-files '*_test.go'
+### Critérios de conclusão
 
-# Substitua o nome pelo símbolo real identificado no código.
-git grep -n 'NOME_REAL_DA_FUNCAO' -- '*.go'
-```
+- [ ] Interpreto conformidade com fonte, idade e regra.
+- [ ] Distingo patch publicado, oferecido, instalado e efetivo.
+- [ ] Entendo a diferença entre criar, entregar, executar e verificar um job.
+- [ ] Sei por que uma campanha piloto não deve avançar sem evidências exigidas.
+- [ ] Não uso `exit code 0` como prova universal de correção.
 
-### 5.2 Especifique um teste de regressão
-
-Escreva o comportamento com entrada e saída concreta, sem inventar regras de negócio:
-
-```text
-Dado: [entrada sintética que reproduz uma condição]
-Quando: [função real encontrada no código é executada]
-Então: [resultado observável conforme contrato do projeto]
-E: [nenhuma chamada privilegiada nem acesso externo é necessário]
-```
-
-Um **bom teste** falha quando o comportamento prometido deixa de existir; um teste fraco só confirma que «a função não entrou em pânico».
-
-### 5.3 Execute apenas o pacote seguro, quando autorizado
-
-Se o pacote tiver testes sem efeitos externos e as dependências estiverem disponíveis:
-
-```bash
-# Obtém a lista de pacotes reconhecidos pelo Go; pode requerer dependências.
-go list ./...
-
-# Use um caminho EXISTENTE retornado pelo comando anterior.
-go test -v ./CAMINHO_REAL_DO_PACOTE
-```
-
-Não copie literalmente `CAMINHO_REAL_DO_PACOTE`: é um marcador a ser substituído. Se os testes do pacote invocarem serviços externos, primeiro prepare mocks, banco de teste ou configuração isolada conforme o projeto.
-
-**Evite nesta etapa:** alterações de autorização, credenciais, entrega de jobs, reboot, atualização de SO, BIOS, persistência de segurança e instalação remota. Essas áreas exigem planejamento, testes de integração e revisão mais experiente.
-
-## 6. Como registrar uma falha sem confundir fatos e suposições
-
-Use o modelo abaixo. Não registre apenas «não funciona»:
-
-```text
-Título: Teste de [comportamento] em [pacote]
-Commit: <hash>
-Ambiente: <SO, arquitetura, versão Go>
-Comando executado: <comando completo>
-Esperado: <resultado a partir do contrato>
-Obtido: <erro ou resultado observado>
-Reprodução: <passos mínimos com dados fictícios>
-Impacto conhecido: <confirmado / não avaliado>
-Dependências externas: <nenhuma / laboratório configurado / não disponíveis>
-Limitações: <o que não foi testado>
-```
-
-Se não souber se o defeito existe na implementação atual, registre como **hipótese a verificar**, nunca como bug comprovado. Não inclua tokens, URLs internos, nomes reais de máquinas, certificados privados, inventários ou qualquer dado restrito.
-
-## 7. Checklist de qualidade para uma mudança futura
-
-- [ ] O comportamento esperado é sustentado por requisito, documentação versionada ou teste existente.
-- [ ] O cenário de erro foi considerado, e dados inválidos não geram efeitos indevidos.
-- [ ] Há teste específico que falharia se o defeito retornasse.
-- [ ] Os arquivos editados são formatados com `gofmt`.
-- [ ] `go test` e `go vet` foram executados nos pacotes aplicáveis, ou a impossibilidade foi registrada.
-- [ ] Nenhum teste depende de credenciais ou máquinas reais.
-- [ ] O escopo é pequeno e a revisão é possível.
-- [ ] Uma eventual mudança no contrato público será refletida em `docs/` junto com o PR.
-
-## 8. Entrega e critérios de conclusão
-
-Entregue ao mantenedor dois registros:
-
-**A. Laboratório:** versão do Go, resultado de `go test -v ./...`, `go vet ./...`, `go tool cover -func=coverage.out` e descrição da regressão que você provocou e corrigiu. Não há percentual mínimo obrigatório neste treinamento.
-
-**B. Proposta de teste no patchd:** commit, arquivo e função reais, contrato observado, um caso positivo e um negativo ou de fronteira, além da avaliação de risco. Se o teste não foi executado no código do patchd, escreva claramente **«não executado»**.
-
-O módulo está concluído quando a pessoa sabe **criar, quebrar, reparar e explicar** um teste determinístico e propor um novo cenário para código realmente identificado, sem realizar operações privilegiadas.
-
-## 9. Próxima etapa
-
-No [**Módulo 5 — Primeira contribuição**](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao), transformaremos uma tarefa aprovada em branch, alteração mínima, testes, documentação e Pull Request. Até lá, consulte [Como contribuir](https://github.com/tasantiago/patchd/wiki/Como-contribuir) e [Primeiras issues](https://github.com/tasantiago/patchd/wiki/Primeiras-issues).
-
----
-
-### Referências oficiais
-
-- [Go: Add a test](https://go.dev/doc/tutorial/add-a-test)
-- [Go Wiki: TableDrivenTests](https://go.dev/wiki/TableDrivenTests)
-- [Go Blog: Using Subtests](https://go.dev/blog/subtests)
-- [Go: comando `go test`, `go vet` e cobertura](https://pkg.go.dev/cmd/go)
-- [Código e documentação do patchd](https://github.com/tasantiago/patchd)
-- [Testes e qualidade na Wiki](https://github.com/tasantiago/patchd/wiki/Testes-e-qualidade)
-
-## Exemplo prático adicional — teste simples em tabela
-
-```go
-package example
-
-import "testing"
-
-func temEvidenciaValida(fonte string, sucesso bool) bool {
-    return fonte != "" && sucesso
-}
-
-func TestTemEvidenciaValida(t *testing.T) {
-    casos := []struct { fonte string; sucesso, esperado bool }{
-        {"wua", true, true},
-        {"", true, false},
-        {"apt", false, false},
-    }
-    for _, c := range casos {
-        if obtido := temEvidenciaValida(c.fonte, c.sucesso); obtido != c.esperado {
-            t.Errorf("fonte=%q: obtido %v, esperado %v", c.fonte, obtido, c.esperado)
-        }
-    }
-}
-```
-
-Esse é um **exemplo didático**, não uma função do patchd nem regra suficiente de compliance. O desenvolvedor deve aprender a escrever caso de sucesso, falha e ausência de evidência; na aplicação real, o contrato de dados pode exigir outras verificações. Execute `go test ./...` somente na pasta/módulo Go confirmado no projeto e registre eventuais falhas anteriores à mudança.
+**Continuação:** [Módulo 5 — Diagnóstico e primeira contribuição](https://github.com/tasantiago/patchd/wiki/Trilha-junior-05-Primeira-contribuicao).
